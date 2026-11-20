@@ -176,7 +176,8 @@ KiCad and Eagle names, plus `config/bom.yaml`) and matches every line:
 
 A plan for N boards shows what is taken and what is short and writes nothing;
 booking needs the plan id and fails without changes if the stock no longer
-covers it.
+covers it. A booked event can be reverted from its page (or with the
+`revert_event` tool): a new event gives every stock change back.
 
 The steps are made for an AI assistant: `/api/mcp` is an MCP server
 (Streamable HTTP) with tools to search the stock, analyze a BOM, plan and book
@@ -207,6 +208,7 @@ filtered by the user's visibility. Errors are `{ error: { code, message, params 
 | `GET /api/items/:id/movements` · `/api/locations/:id/movements` (`subtree`, `reason`, `since`, `limit`, `offset`) | history |
 | `GET /api/overview` | home page: counts, low stock, recent movements and events |
 | `GET/POST /api/events` · `GET/PATCH/DELETE /api/events/:id` | events (rename/delete: creator or admin) |
+| `POST /api/events/:id/revert` | gives back all stock changes of an event in a new event (once; creator or admin) |
 | `GET /api/export/items.csv?q=&type=&low=` · `GET /api/export/locations.csv` | CSV export |
 | `POST /api/import/items` · `/api/import/locations` `{csv, dryRun, createLocations, event}` | CSV import (`dryRun: true` = preview) |
 | `GET/POST /api/users` · `PATCH/DELETE /api/users/:id` | accounts (admin) |

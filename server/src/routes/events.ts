@@ -26,6 +26,8 @@ export function eventRoutes(app: App, { services: s }: RouteContext): void {
     s.stock.updateEvent(req.user, req.params.id, req.body),
   );
 
+  app.post('/events/:id/revert', { schema: { params: IdParams } }, async (req) => s.stock.revertEvent(req.user, req.params.id));
+
   app.delete('/events/:id', { schema: { params: IdParams } }, async (req) => {
     s.stock.deleteEvent(req.user, req.params.id);
     return { ok: true };

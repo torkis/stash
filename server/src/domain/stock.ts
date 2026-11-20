@@ -2,10 +2,12 @@
 
 import { nowIso, type Db } from '../db/database.ts';
 import { invalid, notFound, forbidden, fieldError } from '../errors.ts';
+import { message } from '../messages.ts';
 import { visibleFilter, visibleLocationIds } from './access.ts';
 import type { Items } from './items.ts';
 import {
   isAdmin,
+  type EventRef,
   type ItemDetail,
   type Movement,
   type MovementReason,
@@ -98,10 +100,60 @@ export function createStock(db: Db, items: Items) {
   /** Admins and the creator may rename or delete an event. */
   const canEdit = (user: Actor, e: EventRow) => isAdmin(user) || e.createdById === user.id;
 
+  const eventRef = (sql: string, id: number) => (db.prepare(sql).get(id) as EventRef | undefined) ?? null;
+
   function getEvent(user: Actor, id: number): StockEventDetail {
     const row = eventRow(id);
     const { createdById: _, ...e } = row;
-    return { ...e, canEdit: canEdit(user, row), movements: movements(user, { eventId: id, limit: 1000 }) };
+    return {
+      ...e,
+      canEdit: canEdit(user, row),
+      reverts: eventRef(
+        'SELECT o.id, o.name FROM stock_event e JOIN stock_event o ON o.id = e.reverts_event_id WHERE e.id = ?',
+        id,
+      ),
+      revertedBy: eventRef('SELECT id, name FROM stock_event WHERE reverts_event_id = ?', id),
+      movements: movements(user, { eventId: id, limit: 1000 }),
+    };
+  }
+
+  /**
+   * Gives back every stock change of an event in a new event that points to it
+   * ("<name> – visszavonás"). Moves are not undone. All or nothing: fails if
+   * something added by the event has been used up since.
+   */
+  function revertEvent(user: Actor, id: number): StockEventDetail {
+    const e = eventRow(id);
+    if (!canEdit(user, e)) throw forbidden('event.forbidden');
+    if (db.prepare('SELECT 1 FROM stock_event WHERE id = ? AND reverts_event_id IS NOT NULL').get(id))
+      throw invalid('event.isReversal');
+    if (db.prepare('SELECT 1 FROM stock_event WHERE reverts_event_id = ?').get(id)) throw invalid('event.alreadyReverted');
+    // net change per item, over every movement (not only the visible ones)
+    const nets = db
+      .prepare(
+        `SELECT item_id AS itemId, SUM(delta) AS net FROM stock_movement
+         WHERE event_id = ? AND reason != 'move' GROUP BY item_id HAVING SUM(delta) != 0 ORDER BY MIN(id)`,
+      )
+      .all(id) as Array<{ itemId: number; net: number }>;
+    if (!nets.length) throw invalid('event.nothingToRevert');
+
+    let revId = 0;
+    db.transaction(() => {
+      const base = message('event.revertName', { name: e.name }, user.lang);
+      let name = base;
+      for (let n = 2; db.prepare('SELECT 1 FROM stock_event WHERE name = ? COLLATE NOCASE').get(name); n++)
+        name = `${base} (${n})`;
+      revId = Number(
+        db.prepare('INSERT INTO stock_event (name, created_by, reverts_event_id) VALUES (?, ?, ?)').run(name, user.id, id)
+          .lastInsertRowid,
+      );
+      for (const { itemId, net } of nets) {
+        const r = items.getRow(user, itemId); // 404 for an item the user can't see: nothing is reverted
+        if (r.quantity - net < 0) throw invalid('event.revertShort', { title: r.title, quantity: r.quantity, need: net });
+        change(user, itemId, { delta: -net, eventId: revId });
+      }
+    })();
+    return getEvent(user, revId);
   }
 
   /** Validated, trimmed name; must be unique (case-insensitive). */
@@ -135,6 +187,11 @@ export function createStock(db: Db, items: Items) {
   function deleteEvent(user: Actor, id: number): void {
     const e = eventRow(id);
     if (!canEdit(user, e)) throw forbidden('event.forbidden');
+    // a reverted event and its reversal belong together; losing the link could revert twice
+    if (
+      db.prepare('SELECT 1 FROM stock_event WHERE (id = ? AND reverts_event_id IS NOT NULL) OR reverts_event_id = ?').get(id, id)
+    )
+      throw invalid('event.reversalLinked');
     db.transaction(() => {
       db.prepare('UPDATE stock_movement SET event_id = NULL WHERE event_id = ?').run(id);
       db.prepare('DELETE FROM stock_event WHERE id = ?').run(id);
@@ -249,5 +306,5 @@ export function createStock(db: Db, items: Items) {
       ) as Movement[];
   }
 
-  return { resolveEvent, events, getEvent, createEvent, updateEvent, deleteEvent, change, move, movements };
+  return { resolveEvent, events, getEvent, createEvent, updateEvent, deleteEvent, revertEvent, change, move, movements };
 }

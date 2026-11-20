@@ -9,6 +9,7 @@ import { parseSi } from '../catalog/si.ts';
 import { invalid, notFound } from '../errors.ts';
 import { message } from '../messages.ts';
 import type { Items } from '../domain/items.ts';
+import { oneLine } from '../domain/locations.ts';
 import type { Stock } from '../domain/stock.ts';
 import type {
   Actor,
@@ -283,7 +284,7 @@ export function createBom(db: Db, catalog: Catalog, items: Items, stock: Stock, 
     }
     const list = [...takes.values()].map((t) => {
       const it = items.get(user, t.itemId);
-      return { ...t, location: it.location.shortName || it.location.name, short: Math.max(0, t.need - t.available) };
+      return { ...t, location: oneLine(it.location.shortName || it.location.name), short: Math.max(0, t.need - t.available) };
     });
     // expired plans go
     const now = Date.now();
@@ -348,8 +349,8 @@ export function createBom(db: Db, catalog: Catalog, items: Items, stock: Stock, 
            ON CONFLICT(key) DO UPDATE SET action = excluded.action, item_id = excluded.item_id,
              updated_by = excluded.updated_by, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ')`,
         );
-        // a not-placed (DNP) line says nothing about the part
-        for (const l of p.lines.filter((x) => !x.dnp))
+        // a not-placed (DNP) line says nothing about the part; remember: false e.g. for parts still to buy
+        for (const l of p.lines.filter((x) => !x.dnp && x.remember !== false))
           save.run(l.key, l.action, l.action === 'item' ? Number(l.itemId) : null, user.id);
       }
     })();

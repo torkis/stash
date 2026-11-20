@@ -24,7 +24,9 @@ BOM workflow (building PCBs):
    Substitutes (e.g. MOC3041 for MOC3041M, a 50 V capacitor for 35 V) are acceptable only when the user agrees.
 3. Show the user every undecided line and every substitute, get their decisions, then bom_plan for the number of boards.
 4. Show the plan (takes, shortages, manual reminders) and only after the user explicitly approves, bom_commit.
-   Decisions are remembered for the next BOM. Manual connectors can be booked afterwards with stock_change into the same event.`;
+   Decisions are remembered for the next BOM; send remember: false for lines skipped only because the part is still to be bought.
+   Manual connectors can be booked afterwards with stock_change into the same event.
+5. A booked event can be undone with revert_event (after the user asks): a new event gives every stock change back.`;
 
 const text = (value: unknown) => ({ content: [{ type: 'text' as const, text: JSON.stringify(value, null, 1) }] });
 
@@ -188,6 +190,10 @@ export function createMcpServer(s: Services, user: Actor, canWrite: boolean): Mc
     pins: z.number().int().nullable().optional(),
     pitch: z.number().nullable().optional(),
     dnp: z.boolean().optional(),
+    remember: z
+      .boolean()
+      .optional()
+      .describe('remember this decision for later BOMs (default true); false for a part that is still to be bought'),
   });
 
   server.registerTool(
@@ -221,6 +227,19 @@ export function createMcpServer(s: Services, user: Actor, canWrite: boolean): Mc
       annotations: { destructiveHint: false, idempotentHint: false, openWorldHint: false },
     },
     async ({ plan_id, remember }) => run(true, () => s.bom.commit(user, plan_id, { remember })),
+  );
+
+  server.registerTool(
+    'revert_event',
+    {
+      title: 'Revert an event',
+      description:
+        'Gives back every stock change of an event (e.g. a board build booked by mistake) in a new event that points to it. ' +
+        'Once per event; moves are not undone. Only when the user asks for it.',
+      inputSchema: { id: z.number().int() },
+      annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    async ({ id }) => run(true, () => s.stock.revertEvent(user, id)),
   );
 
   server.registerTool(

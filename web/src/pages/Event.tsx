@@ -68,6 +68,23 @@ export default function Event() {
     }
   };
 
+  const revert = async () => {
+    const ok = await dialog.confirm({
+      title: t('event.revertTitle'),
+      subject: ev.name,
+      message: t('event.revertMessage'),
+      confirmLabel: t('event.revert'),
+    });
+    if (!ok) return;
+    try {
+      const rev = await api.post<StockEventDetail>(`/events/${ev.id}/revert`);
+      void navigate(`/events/${rev.id}`);
+    } catch (err) {
+      await dialog.alert(errorText(err));
+    }
+  };
+  const linked = Boolean(ev.reverts || ev.revertedBy);
+
   const taken = totals.filter((r) => r.delta < 0).reduce((sum, r) => sum - r.delta, 0);
   const added = totals.filter((r) => r.delta > 0).reduce((sum, r) => sum + r.delta, 0);
 
@@ -103,12 +120,27 @@ export default function Event() {
             {ev.canEdit && (
               <div className="actions">
                 <button onClick={startEdit}>{t('common.edit')}</button>
-                <button className="danger" onClick={remove}>
-                  {t('common.delete')}
-                </button>
+                {!linked && totals.some((r) => r.delta !== 0) && (
+                  <button onClick={() => void revert()}>{t('event.revert')}</button>
+                )}
+                {!linked && (
+                  <button className="danger" onClick={remove}>
+                    {t('common.delete')}
+                  </button>
+                )}
               </div>
             )}
           </div>
+          {ev.revertedBy && (
+            <p className="notice">
+              {t('event.revertedBy')} <Link to={`/events/${ev.revertedBy.id}`}>{ev.revertedBy.name}</Link>
+            </p>
+          )}
+          {ev.reverts && (
+            <p className="notice">
+              {t('event.reverts')} <Link to={`/events/${ev.reverts.id}`}>{ev.reverts.name}</Link>
+            </p>
+          )}
           {ev.note && <p className="pre-line">{ev.note}</p>}
           <p className="small muted">
             {t('event.created', { date: fmtDate(ev.createdAt), user: ev.createdBy ?? '?' })}

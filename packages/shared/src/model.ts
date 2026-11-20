@@ -146,12 +146,22 @@ export interface StockEvent {
   lastUsedAt: string;
 }
 
+/** The other side of a reversal. */
+export interface EventRef {
+  id: number;
+  name: string;
+}
+
 export interface StockEventDetail {
   id: number;
   name: string;
   note: string | null;
   createdAt: string;
   createdBy: string | null;
+  /** This event gives back the stock changes of that one. */
+  reverts: EventRef | null;
+  /** This event was reverted by that one. */
+  revertedBy: EventRef | null;
   /** The viewer may rename or delete it (admin or creator). */
   canEdit: boolean;
   movements: Movement[];
@@ -221,6 +231,8 @@ export interface BomPlanLine {
   pitch?: number | null;
   /** Not placed: skipped, and not remembered. */
   dnp?: boolean;
+  /** Remember this decision for later BOMs (default true); false e.g. for a part still to be bought. */
+  remember?: boolean;
 }
 
 export interface BomPlan {

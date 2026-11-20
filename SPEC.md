@@ -190,6 +190,9 @@ language's labels.
     up front. One event shows the net change per item and its movements.
     Its creator or an admin may rename or delete it; deleting keeps the
     movements, without the event.
+  - **Revert:** an event's stock changes can be given back once, in a new
+    event pointing to it (`reverts_event_id`); moves are not undone. All or
+    nothing; neither side can be deleted afterwards.
   - **BOM import.** A PCB BOM (Altium; KiCad and Eagle profiles too) becomes
     one event. The comment/value column is the exact part and decides;
     package (read from the footprint name), designator kind and LibRef tokens
@@ -255,7 +258,7 @@ session(token_hash, user_id, expires_at)
 location(id, parent_id, name, short_name, allowed_types JSON, title_format, note, created_at, updated_at)
 location_access(location_id, user_id, granted_by, created_at)   -- PK (location_id, user_id)
 item(id, type, location_id, title, data JSON, quantity, min_stock, created_by, created_at, updated_at)
-stock_event(id, name UNIQUE NOCASE, note, created_by, created_at)
+stock_event(id, name UNIQUE NOCASE, note, created_by, created_at, reverts_event_id UNIQUE)
 stock_movement(id, item_id, delta, reason, from_location_id, to_location_id, note, user_id, event_id, created_at)
 api_token(id, user_id, name, token_hash UNIQUE, prefix, can_write, created_at, last_used_at)
 bom_match(key PK = comment|footprint, action item|manual|skip, item_id, updated_by, updated_at)

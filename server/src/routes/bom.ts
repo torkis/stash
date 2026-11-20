@@ -12,6 +12,7 @@ const PlanLine = Type.Object({
   pins: Type.Optional(Type.Union([Type.Integer(), Type.Null()])),
   pitch: Type.Optional(Type.Union([Type.Number(), Type.Null()])),
   dnp: Type.Optional(Type.Boolean()),
+  remember: Type.Optional(Type.Boolean()),
 });
 
 export function bomRoutes(app: App, { services: s }: RouteContext): void {

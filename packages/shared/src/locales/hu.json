@@ -51,7 +51,13 @@
       "notFound": "nincs ilyen esemény",
       "nameRequired": "az esemény neve kötelező",
       "nameTaken": "már van ilyen nevű esemény: {{name}}",
-      "forbidden": "az eseményt csak a létrehozója vagy admin módosíthatja"
+      "forbidden": "az eseményt csak a létrehozója vagy admin módosíthatja",
+      "revertName": "{{name}} – visszavonás",
+      "isReversal": "ez egy visszavonás, nem vonható vissza",
+      "alreadyReverted": "ezt az eseményt már visszavonták",
+      "nothingToRevert": "az eseményben nincs visszavonható készletváltozás",
+      "revertShort": "nem vonható vissza: {{title}} – csak {{quantity}} db van, {{need}} db kellene",
+      "reversalLinked": "visszavont eseményt és visszavonást nem lehet törölni"
     },
     "bom": {
       "unknownFormat": "ismeretlen BOM-formátum: nem találok jelölő (Designator/Reference/Part) és érték (Comment/Value) oszlopot",
@@ -294,7 +300,12 @@
       "movements": "Mozgások",
       "empty": "Ehhez az eseményhez még nincs készletmozgás.",
       "deleteTitle": "Esemény törlése",
-      "deleteMessage": "A készletmozgások megmaradnak, csak esemény nélkül."
+      "deleteMessage": "A készletmozgások megmaradnak, csak esemény nélkül.",
+      "revert": "Visszavonás",
+      "revertTitle": "Esemény visszavonása",
+      "revertMessage": "Minden készletváltozását visszaadja egy új eseményben (az áthelyezéseket nem). Egy esemény egyszer vonható vissza.",
+      "revertedBy": "Visszavonva:",
+      "reverts": "Ez a visszavonása ennek:"
     },
     "fields": {
       "siPlaceholder": "pl. 4k7, 100n, 2.2M"

@@ -165,10 +165,41 @@ test('plans N boards, books one event, remembers the decisions', () => {
   assert.throws(() => s.bom.commit(admin, plan.id), /terv|plan/i); // used up
   assert.throws(() => s.bom.plan(admin, { name: 'ESPGREENHOUSE', boards: 1, lines: decided }), /esemény|event/i);
 
+  // the booking can be reverted once: everything comes back in a new event
+  const rev = s.stock.revertEvent(admin, ev.id);
+  assert.equal(rev.reverts?.id, ev.id);
+  assert.equal(s.stock.getEvent(admin, ev.id).revertedBy?.id, rev.id);
+  assert.equal(s.items.get(admin, ids.c100x7r!).quantity, 50);
+  assert.equal(s.items.get(admin, ids.moc!).quantity, 5);
+  assert.throws(() => s.stock.revertEvent(admin, ev.id), /már visszavonták/);
+  assert.throws(() => s.stock.revertEvent(admin, rev.id), /visszavonás, nem/);
+  assert.throws(() => s.stock.deleteEvent(admin, ev.id), /nem lehet törölni/);
+  assert.throws(() => s.stock.revertEvent(anna, ev.id)); // not hers
+
   // next time the decisions come back, including the substitute and "not stocked"
   const again = s.bom.analyze(admin, ALTIUM).lines;
   const by = (d: string) => again.find((l) => l.designators.includes(d))!;
   assert.deepEqual([by('U3').action, by('U3').itemId, by('U3').source], ['item', ids.moc, 'remembered']);
   assert.deepEqual([by('R3').action, by('R3').source], ['skip', 'remembered']);
   assert.equal(by('R9').source, 'rule'); // DNP is not remembered
+});
+
+test('reverting fails without changes when added stock has been used up; remember: false is not remembered', () => {
+  // an event that added 5 pieces, 4 of which are gone again
+  s.stock.change(admin, ids.bc817!, { delta: 5, event: 'Beszerzés' });
+  const bought = s.stock.events(admin, { q: 'Beszerzés' })[0]!;
+  s.stock.change(admin, ids.bc817!, { set: 1 });
+  assert.throws(() => s.stock.revertEvent(admin, bought.id), /nem vonható vissza: BC817/);
+  assert.equal(s.items.get(admin, ids.bc817!).quantity, 1);
+  assert.equal(s.stock.getEvent(admin, bought.id).revertedBy, null);
+
+  const csv = 'Comment,Designator,Footprint,Quantity\n"S1M","D3","DIOM5227X270N","1"\n';
+  const [line] = s.bom.analyze(admin, csv).lines;
+  const plan = s.bom.plan(admin, {
+    name: 'csak hiányzó',
+    boards: 1,
+    lines: [{ ...line!, action: 'skip', remember: false }],
+  });
+  s.bom.commit(admin, plan.id);
+  assert.equal(s.bom.analyze(admin, csv).lines[0]!.source, null); // still undecided next time
 });

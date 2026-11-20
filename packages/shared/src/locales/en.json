@@ -51,7 +51,13 @@
       "notFound": "no such event",
       "nameRequired": "the event name is required",
       "nameTaken": "an event with this name already exists: {{name}}",
-      "forbidden": "only the event's creator or an admin may change it"
+      "forbidden": "only the event's creator or an admin may change it",
+      "revertName": "{{name}} – reversal",
+      "isReversal": "this is a reversal and cannot be reverted",
+      "alreadyReverted": "this event has already been reverted",
+      "nothingToRevert": "the event has no stock changes to revert",
+      "revertShort": "cannot revert: {{title}} – only {{quantity}} left, {{need}} needed",
+      "reversalLinked": "a reverted event and its reversal cannot be deleted"
     },
     "bom": {
       "unknownFormat": "unknown BOM format: no designator (Designator/Reference/Part) and value (Comment/Value) columns",
@@ -294,7 +300,12 @@
       "movements": "Movements",
       "empty": "No stock movements for this event yet.",
       "deleteTitle": "Delete event",
-      "deleteMessage": "Its stock movements stay, without the event."
+      "deleteMessage": "Its stock movements stay, without the event.",
+      "revert": "Revert",
+      "revertTitle": "Revert event",
+      "revertMessage": "Gives back all its stock changes in a new event (moves are not undone). An event can be reverted once.",
+      "revertedBy": "Reverted by:",
+      "reverts": "This reverts:"
     },
     "fields": {
       "siPlaceholder": "e.g. 4k7, 100n, 2.2M"
