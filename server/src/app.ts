@@ -19,6 +19,7 @@ import { catalogRoutes } from './routes/catalog.ts';
 import { locationRoutes } from './routes/locations.ts';
 import { itemRoutes } from './routes/items.ts';
 import { eventRoutes } from './routes/events.ts';
+import { overviewRoutes } from './routes/overview.ts';
 import { transferRoutes } from './routes/transfer.ts';
 
 declare module 'fastify' {
@@ -89,6 +90,7 @@ export function buildApp(services: Services, config: AppConfig = {}): App {
       locationRoutes(api as App, ctx);
       itemRoutes(api as App, ctx);
       eventRoutes(api as App, ctx);
+      overviewRoutes(api as App, ctx);
       transferRoutes(api as App, ctx);
       api.all('/*', async (req, reply) => reply.code(404).send(errorBody(req.locale, 'common.notFound')));
     },

@@ -139,6 +139,24 @@
       "count_other": "{{count}} items",
       "csvExport": "CSV export"
     },
+    "home": {
+      "items_one": "item",
+      "items_other": "items",
+      "pieces_one": "{{n}} piece in total",
+      "pieces_other": "{{n}} pieces in total",
+      "locations_one": "location",
+      "locations_other": "locations",
+      "low_one": "low on stock",
+      "low_other": "low on stock",
+      "events_one": "event",
+      "events_other": "events",
+      "lowTitle": "Low on stock",
+      "all": "All {{count}}",
+      "recentEvents": "Recent events",
+      "allEvents": "All events",
+      "recentMovements": "Recent movements",
+      "noActivity": "No stock movements yet."
+    },
     "stock": {
       "take": "Take",
       "add": "Add",
@@ -182,7 +200,12 @@
       "new": "+ Location",
       "itemCount_one": "{{count}} item",
       "itemCount_other": "{{count}} items",
-      "none": "No visible locations yet."
+      "none": "No visible locations yet.",
+      "filter": "Filter by name",
+      "expandAll": "Expand all",
+      "collapseAll": "Collapse all",
+      "countWithSub": "Items including sub-locations",
+      "noMatch": "No location with this name."
     },
     "locationEdit": {
       "titleEdit": "Edit location",
@@ -223,7 +246,8 @@
         "create": "created"
       },
       "deleteTitle": "Delete item",
-      "deleteMessage": "Its whole stock history is deleted too. This cannot be undone."
+      "deleteMessage": "Its whole stock history is deleted too. This cannot be undone.",
+      "moveEllipsis": "Move…"
     },
     "events": {
       "title": "Events",

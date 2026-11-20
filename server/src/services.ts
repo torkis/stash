@@ -6,7 +6,8 @@ import type { Catalog } from './catalog/catalog.ts';
 import { createItems } from './domain/items.ts';
 import { createLocations, type LocationInput, type Locations } from './domain/locations.ts';
 import { createStock } from './domain/stock.ts';
-import type { Actor } from '@stash/shared/model';
+import type { Actor, Overview } from '@stash/shared/model';
+import { visibleFilter, visibleLocationIds } from './domain/access.ts';
 import { createTransfer } from './transfer/transfer.ts';
 
 export type Services = ReturnType<typeof createServices>;
@@ -26,6 +27,31 @@ export function createServices(db: Db, catalog: Catalog) {
     return detail();
   }
 
+  /** Counts, low stock and recent activity for the home page. */
+  function overview(user: Actor): Overview {
+    const visible = visibleLocationIds(db, user);
+    const f = visibleFilter(visible, 'location_id');
+    const totals = db
+      .prepare(`SELECT COUNT(*) AS n, COALESCE(SUM(quantity), 0) AS pieces FROM item WHERE ${f.sql}`)
+      .get(...f.params) as {
+      n: number;
+      pieces: number;
+    };
+    const lf = visibleFilter(visible, 'id');
+    const locationCount = (db.prepare(`SELECT COUNT(*) AS n FROM location WHERE ${lf.sql}`).get(...lf.params) as { n: number }).n;
+    const low = items.search(user, { low: true, limit: 100000 });
+    return {
+      items: totals.n,
+      pieces: totals.pieces,
+      locations: locationCount,
+      low: low.length,
+      events: (db.prepare('SELECT COUNT(*) AS n FROM stock_event').get() as { n: number }).n,
+      lowItems: low.slice(0, 5),
+      recentMovements: stock.movements(user, { limit: 8 }),
+      recentEvents: stock.events(user, { limit: 3 }),
+    };
+  }
+
   const transfer = createTransfer(db, catalog, { items, locations, stock, updateLocation });
-  return { db, catalog, items, locations, stock, transfer, updateLocation };
+  return { db, catalog, items, locations, stock, transfer, updateLocation, overview };
 }

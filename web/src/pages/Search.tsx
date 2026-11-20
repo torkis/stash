@@ -5,6 +5,7 @@ import type { ItemWithLocation } from '@stash/shared/model';
 import { api, locationIdFromCode } from '../api.ts';
 import { ItemList, Loading } from '../components/common.tsx';
 import { ScanIcon } from '../components/icons.tsx';
+import Overview from '../components/Overview.tsx';
 import { useSession } from '../session.ts';
 
 /** Home page: search; with `low`, the items below their minimum stock. */
@@ -113,6 +114,7 @@ export default function Search({ low = false }: { low?: boolean }) {
       {error && <Loading error={error} />}
       {items && !items.length && <div className="empty">{low ? t('search.allInStock') : t('search.noResults')}</div>}
       {items && <ItemList items={items} onItemChange={replaceItem} showLocation />}
+      {!low && !q && !type && <Overview />}
     </div>
   );
 }

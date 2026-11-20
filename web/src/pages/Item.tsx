@@ -25,6 +25,7 @@ export default function Item() {
   const [minStock, setMinStock] = useState('');
   const [errors, setErrors] = useState<FieldError[]>([]);
   const [moveTo, setMoveTo] = useState('');
+  const [moving, setMoving] = useState(false);
 
   if (!item) return <Loading error={error} />;
   const type = typeMap[item.type];
@@ -57,6 +58,7 @@ export default function Item() {
     try {
       update(await api.post<ItemDetail>(`/items/${id}/move`, { locationId: Number(moveTo) }));
       setMoveTo('');
+      setMoving(false);
     } catch (err) {
       await dialog.alert(errorText(err));
     }
@@ -118,39 +120,44 @@ export default function Item() {
           <dl className="fields">
             {orderFields(type?.fields ?? []).map((f) => {
               const v = displayField(f, item.data[f.key]);
+              const wide = f.type === 'text' || f.type === 'url' || String(item.data[f.key] ?? '').length > 24;
               return v === null ? null : (
-                <div key={f.key}>
+                <div key={f.key} className={wide ? 'wide' : undefined}>
                   <dt>{f.label ?? f.key}</dt>
                   <dd>{v}</dd>
                 </div>
               );
             })}
           </dl>
+          {moving && (
+            <div className="move">
+              <select value={moveTo} onChange={(e) => setMoveTo(e.target.value)} autoFocus>
+                <option value="">{t('item.moveTo')}</option>
+                {(tree.data ?? [])
+                  .filter((l) => !isStub(l) && l.id !== item.location.id)
+                  .map((l) => (
+                    <option key={l.id} value={l.id}>
+                      {l.name.replace(/\n/g, ' ')}
+                      {!isStub(l) && l.shortName ? ` (${l.shortName.replace(/\n/g, ' ')})` : ''}
+                    </option>
+                  ))}
+              </select>
+              <button className="primary" disabled={!moveTo} onClick={move}>
+                {t('item.move')}
+              </button>
+            </div>
+          )}
           <div className="actions">
             <button onClick={startEdit}>{t('common.edit')}</button>
-            <button className="danger" onClick={remove}>
+            <button onClick={() => setMoving((m) => !m)} aria-expanded={moving}>
+              {t('item.moveEllipsis')}
+            </button>
+            <button className="danger push-right" onClick={remove}>
               {t('common.delete')}
             </button>
           </div>
         </div>
       )}
-
-      <div className="card move">
-        <select value={moveTo} onChange={(e) => setMoveTo(e.target.value)}>
-          <option value="">{t('item.moveTo')}</option>
-          {(tree.data ?? [])
-            .filter((l) => !isStub(l) && l.id !== item.location.id)
-            .map((l) => (
-              <option key={l.id} value={l.id}>
-                {l.name}
-                {!isStub(l) && l.shortName ? ` (${l.shortName})` : ''}
-              </option>
-            ))}
-        </select>
-        <button disabled={!moveTo} onClick={move}>
-          {t('item.move')}
-        </button>
-      </div>
 
       <h3>{t('item.history')}</h3>
       <MovementList movements={history.data ?? []} locName={locName} />

@@ -217,6 +217,17 @@ test('locations, access, items, stock, search, events', async () => {
   assert.equal((await req('anna', 'GET', `/api/locations/${pantry.id}/movements`)).status, 404);
   await req('anna', 'DELETE', `/api/items/${moved.body.id}`);
 
+  // home page overview counts only what the user can see
+  const annaView = (await req('anna', 'GET', '/api/overview')).body;
+  const adminView = (await req('admin', 'GET', '/api/overview')).body;
+  assert.equal(annaView.locations, 2); // the box and the bag, not the workshop or the pantry
+  assert.equal(adminView.locations, 4);
+  assert.equal(adminView.items, annaView.items + 1); // + the flour in the pantry
+  assert.equal(adminView.low, 1);
+  assert.equal(annaView.low, 0);
+  assert.ok(annaView.recentMovements.length > 0 && annaView.recentMovements.length <= 8);
+  assert.equal(typeof annaView.pieces, 'number');
+
   // only empty locations can be deleted
   assert.equal((await req('admin', 'DELETE', `/api/locations/${box.id}`)).body.error.code, 'location.hasChildren');
 });

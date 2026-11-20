@@ -170,6 +170,7 @@ the user's visibility. Errors are `{ error: { code, message, params }, fieldErro
 | `POST /api/items/:id/stock` `{delta}` or `{set}`, optional `note`, `event` | stock change / stocktake |
 | `POST /api/items/:id/move` `{locationId}` | move |
 | `GET /api/items/:id/movements` · `/api/locations/:id/movements` (`subtree`, `reason`, `since`, `limit`, `offset`) | history |
+| `GET /api/overview` | home page: counts, low stock, recent movements and events |
 | `GET/POST /api/events` · `GET/PATCH/DELETE /api/events/:id` | events (rename/delete: creator or admin) |
 | `GET /api/export/items.csv?q=&type=&low=` · `GET /api/export/locations.csv` | CSV export |
 | `POST /api/import/items` · `/api/import/locations` `{csv, dryRun, createLocations, event}` | CSV import (`dryRun: true` = preview) |

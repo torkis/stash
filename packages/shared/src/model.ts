@@ -157,6 +157,19 @@ export interface StockEventDetail {
   movements: Movement[];
 }
 
+/** Home page summary of what the user can see. */
+export interface Overview {
+  items: number;
+  /** Sum of all quantities. */
+  pieces: number;
+  locations: number;
+  low: number;
+  events: number;
+  lowItems: ItemWithLocation[];
+  recentMovements: Movement[];
+  recentEvents: StockEvent[];
+}
+
 export type ImportAction = 'create' | 'update' | 'unchanged' | 'error';
 
 export interface ImportRow {

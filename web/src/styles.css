@@ -370,16 +370,65 @@ button.link {
 }
 .tree-row {
   display: flex;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 0.45rem 0.75rem;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.75rem 0.3rem 0.4rem;
+  min-height: 2.5rem;
+}
+.tree-row + .tree-row {
+  border-top: 1px solid var(--border);
+}
+.tree-toggle {
+  flex: 0 0 1.75rem;
+  width: 1.75rem;
+  height: 1.75rem;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+}
+.tree-toggle:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.tree-icon {
+  display: flex;
+  color: var(--muted);
+}
+.tree-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.tree-count {
+  margin-left: auto;
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+.tree-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.6rem;
+}
+.tree-tools input {
+  flex: 1 1 12rem;
 }
 
 .fields {
   margin: 0 0 0.75rem;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
-  gap: 0.5rem 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: 0.6rem 1rem;
+}
+.fields > .wide {
+  grid-column: 1 / -1;
 }
 .fields dt {
   font-size: 0.8rem;
@@ -393,6 +442,7 @@ button.link {
 .move {
   display: flex;
   gap: 0.5rem;
+  margin-bottom: 0.75rem;
 }
 .move select {
   flex: 1;
@@ -777,4 +827,65 @@ button.section-toggle {
   image-rendering: pixelated;
   border-radius: 4px;
   box-shadow: 0 0 0 1px var(--border);
+}
+
+/* --- home overview ------------------------------------------------------- */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.6rem;
+  margin: 0.25rem 0 0.5rem;
+}
+@media (min-width: 640px) {
+  .stats {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+.stat {
+  display: flex;
+  flex-direction: column;
+  padding: 0.75rem 0.9rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+}
+.stat:hover {
+  border-color: var(--accent);
+}
+.stat-value {
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.stat-label {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.stat-sub {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.stat.warn {
+  border-color: var(--warn);
+}
+.stat.warn .stat-value {
+  color: var(--warn);
+}
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 1.25rem;
+}
+.section-head h3 {
+  margin: 0;
+}
+.section-head a {
+  font-size: 0.9rem;
+}
+.tree-row > button.link {
+  margin-left: auto;
 }

@@ -139,6 +139,24 @@
       "count_other": "{{count}} elem",
       "csvExport": "CSV export"
     },
+    "home": {
+      "items_one": "tétel",
+      "items_other": "tétel",
+      "pieces_one": "{{n}} db összesen",
+      "pieces_other": "{{n}} db összesen",
+      "locations_one": "hely",
+      "locations_other": "hely",
+      "low_one": "fogyóban",
+      "low_other": "fogyóban",
+      "events_one": "esemény",
+      "events_other": "esemény",
+      "lowTitle": "Fogyóban",
+      "all": "Mind a {{count}}",
+      "recentEvents": "Legutóbbi események",
+      "allEvents": "Összes esemény",
+      "recentMovements": "Legutóbbi mozgások",
+      "noActivity": "Még nincs készletmozgás."
+    },
     "stock": {
       "take": "Elvétel",
       "add": "Hozzáadás",
@@ -182,7 +200,12 @@
       "new": "+ Hely",
       "itemCount_one": "{{count}} elem",
       "itemCount_other": "{{count}} elem",
-      "none": "Még nincs látható hely."
+      "none": "Még nincs látható hely.",
+      "filter": "Szűrés név szerint",
+      "expandAll": "Mind kinyit",
+      "collapseAll": "Mind becsuk",
+      "countWithSub": "Elemek száma az alhelyekkel együtt",
+      "noMatch": "Nincs ilyen nevű hely."
     },
     "locationEdit": {
       "titleEdit": "Hely szerkesztése",
@@ -223,7 +246,8 @@
         "create": "felvétel"
       },
       "deleteTitle": "Tétel törlése",
-      "deleteMessage": "A tétel teljes készlettörténete is törlődik. Ez nem vonható vissza."
+      "deleteMessage": "A tétel teljes készlettörténete is törlődik. Ez nem vonható vissza.",
+      "moveEllipsis": "Áthelyezés…"
     },
     "events": {
       "title": "Események",
