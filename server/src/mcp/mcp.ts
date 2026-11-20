@@ -4,7 +4,7 @@
 
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
-import type { Actor, BomCandidate, ItemWithLocation } from '@stash/shared/model';
+import type { Actor, BomCandidate, BomMatchLine, BomPlan, BomPlanLine, ItemWithLocation } from '@stash/shared/model';
 import type { Services } from '../services.ts';
 import { AppError } from '../errors.ts';
 import { message } from '../messages.ts';
@@ -14,19 +14,19 @@ const INSTRUCTIONS = `stash is a home inventory of electronic parts, screws and 
 Items have a type (catalog), typed fields (value, package, mpn…), a location and a whole-number quantity.
 Every stock change is logged; changes can be grouped into a named event (e.g. building a board).
 
-BOM workflow (building PCBs):
-1. bom_analyze with the BOM file's text. Each line comes with a suggested decision:
-   - action "item" (source remembered or auto): a confident match;
-   - action "manual": a connector made from stock pieces (pin header strip, stackable terminal block) – not booked, only listed as a reminder;
-   - action "skip": not placed (DNP) or decided earlier as not stocked;
-   - action null: undecided – pick from the candidates, search_items, or decide skip/manual.
-2. The comment (Altium Comment / KiCad Value) is the exact part and is trusted. LibRef is only a hint and may name a near-equivalent part.
-   Substitutes (e.g. MOC3041 for MOC3041M, a 50 V capacitor for 35 V) are acceptable only when the user agrees.
-3. Show the user every undecided line and every substitute, get their decisions, then bom_plan for the number of boards.
-4. Show the plan (takes, shortages, manual reminders) and only after the user explicitly approves, bom_commit.
-   Decisions are remembered for the next BOM; send remember: false for lines skipped only because the part is still to be bought.
+BOM workflow (building PCBs) – keep the user in the loop, but keep it short:
+1. bom_build with the BOM file's text, the event name and the number of boards. Lines matched with confidence
+   (remembered earlier or an exact value + package) are decided automatically; connectors made from stock pieces
+   (pin header strips, stackable terminal blocks) are listed for booking by hand; DNP lines are skipped.
+   If some lines are undecided it returns only those, with candidates – nothing is planned yet.
+2. The comment (Altium Comment / KiCad Value) is the exact part and is trusted. LibRef is only a hint and may name a
+   near-equivalent part. Substitutes (e.g. MOC3041 for MOC3041M, a 50 V capacitor for 35 V) only when the user agrees.
+3. Ask the user about the undecided lines, then call bom_build again with their decisions
+   ({key, action: item|manual|skip, itemId, remember}); remember: false for parts that are still to be bought.
+4. Show the plan (takes, shortages, manual reminders, skipped lines) and only after the user explicitly approves, bom_commit.
    Manual connectors can be booked afterwards with stock_change into the same event.
-5. A booked event can be undone with revert_event (after the user asks): a new event gives every stock change back.`;
+5. A booked event can be undone with revert_event (after the user asks): a new event gives every stock change back.
+bom_analyze + bom_plan are the same steps separately, when you need every line in detail.`;
 
 const text = (value: unknown) => ({ content: [{ type: 'text' as const, text: JSON.stringify(value, null, 1) }] });
 
@@ -40,7 +40,72 @@ const item = (it: ItemWithLocation) => ({
   location: { id: it.location.id, name: oneLine(it.location.shortName || it.location.name) },
   data: it.data,
 });
-const candidate = (c: BomCandidate) => ({ ...item(c.item), score: c.score, reasons: c.reasons });
+/** A match candidate in brief: the title carries value, rating and package. */
+const candidate = (c: BomCandidate) => ({
+  id: c.item.id,
+  title: c.item.title,
+  quantity: c.item.quantity,
+  location: oneLine(c.item.location.shortName || c.item.location.name),
+  score: c.score,
+  reasons: c.reasons,
+});
+
+/**
+ * A BOM line for tool results: decided lines in brief (the chosen item only),
+ * undecided ones with everything needed to decide (LibRef, candidates…).
+ */
+function bomLine(l: BomMatchLine) {
+  const base = {
+    key: l.key,
+    designators: l.designators.join(', '),
+    quantity: l.quantity,
+    comment: l.comment,
+    footprint: l.footprint,
+  };
+  if (l.action === 'item') {
+    const c = l.candidates.find((x) => x.item.id === l.itemId);
+    return {
+      ...base,
+      action: l.action,
+      source: l.source,
+      item: c ? { id: c.item.id, title: c.item.title, quantity: c.item.quantity } : { id: l.itemId },
+    };
+  }
+  if (l.action === 'manual') return { ...base, action: l.action, source: l.source, pins: l.pins, pitch: l.pitch };
+  if (l.action === 'skip') return { ...base, action: l.action, source: l.source, dnp: l.dnp || undefined };
+  return {
+    ...base,
+    package: l.package,
+    description: l.description,
+    libref: l.libref,
+    mpn: l.mpn,
+    action: null,
+    candidates: l.candidates.slice(0, 3).map(candidate),
+  };
+}
+
+/** A plan in brief: what is taken (and short), connectors by hand, skipped lines. */
+const brief = (p: BomPlan) => ({
+  planId: p.id,
+  name: p.name,
+  boards: p.boards,
+  ok: p.ok,
+  expiresAt: p.expiresAt,
+  takes: p.takes.map((t) => ({
+    itemId: t.itemId,
+    title: t.title,
+    location: t.location,
+    designators: t.designators.join(', '),
+    need: t.need,
+    available: t.available,
+    ...(t.short ? { short: t.short } : {}),
+  })),
+  manual: p.manual.map(
+    (m) =>
+      `${m.designators.join(', ')} ${m.comment}: ${m.pins ?? '?'} pins${m.pitch ? `, ${m.pitch} mm` : ''} (${m.footprint}) ×${m.perBoard * p.boards}`,
+  ),
+  skipped: p.skipped.map((x) => `${x.designators.join(', ')} ${x.comment}`),
+});
 
 export function createMcpServer(s: Services, user: Actor, canWrite: boolean): McpServer {
   const server = new McpServer({ name: 'stash', version: '1.0.0' }, { instructions: INSTRUCTIONS });
@@ -147,35 +212,15 @@ export function createMcpServer(s: Services, user: Actor, canWrite: boolean): Mc
     {
       title: 'Analyze a BOM',
       description:
-        'Parses a BOM exported from a PCB tool (Altium, KiCad, Eagle; CSV or tab separated) and suggests a stock item per line. ' +
-        'Pass the file content as text. See the server instructions for the workflow. Writes nothing.',
+        'Parses a BOM exported from a PCB tool (Altium, KiCad, Eagle; CSV or tab separated) and suggests a stock item per line: ' +
+        'decided lines in brief, undecided ones with candidates. Usually bom_build is simpler. Writes nothing.',
       inputSchema: { bom_text: z.string().describe('the BOM file content') },
       annotations: readOnly,
     },
     async ({ bom_text }) =>
       run(false, () => {
         const a = s.bom.analyze(user, bom_text);
-        return {
-          profile: a.profile,
-          lines: a.lines.map((l) => ({
-            key: l.key,
-            designators: l.designators,
-            quantity: l.quantity,
-            comment: l.comment,
-            footprint: l.footprint,
-            package: l.package,
-            description: l.description,
-            libref: l.libref,
-            mpn: l.mpn,
-            dnp: l.dnp,
-            action: l.action,
-            itemId: l.itemId,
-            source: l.source,
-            pins: l.pins,
-            pitch: l.pitch,
-            candidates: l.candidates.map(candidate),
-          })),
-        };
+        return { profile: a.profile, lines: a.lines.map(bomLine) };
       }),
   );
 
@@ -210,7 +255,68 @@ export function createMcpServer(s: Services, user: Actor, canWrite: boolean): Mc
       },
       annotations: readOnly,
     },
-    async ({ name, boards, lines }) => run(false, () => s.bom.plan(user, { name, boards, lines })),
+    async ({ name, boards, lines }) => run(false, () => brief(s.bom.plan(user, { name, boards, lines }))),
+  );
+
+  server.registerTool(
+    'bom_build',
+    {
+      title: 'Plan a board build from a BOM',
+      description:
+        'One step from BOM text to a plan for N boards. Confident lines are decided automatically; ' +
+        'if any line is undecided, returns only those (with candidates) and no plan – call again with decisions for them. ' +
+        'Writes nothing; the plan id (valid 30 minutes) is for bom_commit after the user approves.',
+      inputSchema: {
+        bom_text: z.string().describe('the BOM file content'),
+        name: z.string().describe('event name, must be new, e.g. "espgreenhouse v1 ×2"'),
+        boards: z.number().int().min(1),
+        decisions: z
+          .array(
+            z.object({
+              key: z.string().describe('line key'),
+              action: z.enum(['item', 'manual', 'skip']),
+              itemId: z.number().int().nullable().optional().describe('for action "item"'),
+              remember: z.boolean().optional().describe('default true; false e.g. for parts still to be bought'),
+            }),
+          )
+          .optional()
+          .describe('decisions for undecided lines, or to override a suggestion'),
+      },
+      annotations: readOnly,
+    },
+    async ({ bom_text, name, boards, decisions = [] }) =>
+      run(false, () => {
+        const a = s.bom.analyze(user, bom_text);
+        const byKey = new Map(decisions.map((d) => [d.key, d]));
+        const unknown = decisions.filter((d) => !a.lines.some((l) => l.key === d.key)).map((d) => d.key);
+        const lines: BomPlanLine[] = [];
+        const open: ReturnType<typeof bomLine>[] = [];
+        for (const l of a.lines) {
+          const d = byKey.get(l.key);
+          const action = d?.action ?? l.action;
+          const itemId = d ? (d.itemId ?? null) : l.itemId;
+          if (!action || (action === 'item' && !itemId)) {
+            open.push(bomLine(l));
+            continue;
+          }
+          lines.push({
+            key: l.key,
+            designators: l.designators,
+            comment: l.comment,
+            footprint: l.footprint,
+            quantity: l.quantity,
+            action,
+            itemId: action === 'item' ? itemId : null,
+            pins: l.pins,
+            pitch: l.pitch,
+            dnp: l.dnp,
+            remember: d?.remember,
+          });
+        }
+        if (open.length || unknown.length)
+          return { decided: lines.length, needsDecision: open, ...(unknown.length ? { unknownKeys: unknown } : {}) };
+        return brief(s.bom.plan(user, { name, boards, lines }));
+      }),
   );
 
   server.registerTool(
@@ -226,7 +332,11 @@ export function createMcpServer(s: Services, user: Actor, canWrite: boolean): Mc
       },
       annotations: { destructiveHint: false, idempotentHint: false, openWorldHint: false },
     },
-    async ({ plan_id, remember }) => run(true, () => s.bom.commit(user, plan_id, { remember })),
+    async ({ plan_id, remember }) =>
+      run(true, () => {
+        const ev = s.bom.commit(user, plan_id, { remember });
+        return { eventId: ev.id, name: ev.name, note: ev.note, takes: ev.movements.length };
+      }),
   );
 
   server.registerTool(

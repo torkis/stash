@@ -73,41 +73,63 @@ test('tools: search, read-only tokens cannot change stock', async () => {
   await client.close();
 });
 
-test('BOM: analyze, plan, commit as one event', async () => {
+test('BOM: build asks only about undecided lines, then plans; commit books one event', async () => {
   const client = await connect(tokens.write);
   const bom =
-    'Comment,Designator,Footprint,LibRef,Quantity\n"10k","R1, R2","RESC2012X60N","R0805_10K","2"\n"UART","J1","HDR1X4","Header 4","1"\n';
+    'Comment,Designator,Footprint,LibRef,Quantity\n"10k","R1, R2","RESC2012X60N","R0805_10K","2"\n' +
+    '"UART","J1","HDR1X4","Header 4","1"\n"S1M","D3","DIOM5227X270N","S1M","1"\n';
+
+  // analyze: decided lines in brief, undecided ones in detail
   const a = json(await client.callTool({ name: 'bom_analyze', arguments: { bom_text: bom } }));
   assert.equal(a.profile, 'altium');
-  const [r, j] = a.lines;
-  assert.deepEqual([r.action, r.itemId, j.action, j.pins], ['item', itemId, 'manual', 4]);
+  const [r, j, d] = a.lines;
+  assert.deepEqual([r.action, r.item.id, r.designators, 'candidates' in r], ['item', itemId, 'R1, R2', false]);
+  assert.deepEqual([j.action, j.pins], ['manual', 4]);
+  assert.equal(d.action, null);
+  assert.ok('libref' in d && Array.isArray(d.candidates));
 
-  const lines = a.lines.map((l: Record<string, unknown>) => ({
-    key: l.key,
-    designators: l.designators,
-    comment: l.comment,
-    footprint: l.footprint,
-    quantity: l.quantity,
-    action: l.action,
-    itemId: l.itemId,
-    pins: l.pins,
-    pitch: l.pitch,
-  }));
-  const plan = json(await client.callTool({ name: 'bom_plan', arguments: { name: 'teszt panel ×3', boards: 3, lines } }));
+  // build: S1M is undecided, so no plan yet
+  const args = { bom_text: bom, name: 'teszt panel ×3', boards: 3 };
+  const first = json(await client.callTool({ name: 'bom_build', arguments: args }));
+  assert.equal(first.planId, undefined);
+  assert.equal(first.decided, 2);
+  assert.deepEqual(
+    first.needsDecision.map((l: { key: string }) => l.key),
+    [d.key],
+  );
+  const bad = json(
+    await client.callTool({ name: 'bom_build', arguments: { ...args, decisions: [{ key: 'nincs|ilyen', action: 'skip' }] } }),
+  );
+  assert.deepEqual(bad.unknownKeys, ['nincs|ilyen']);
+
+  const plan = json(
+    await client.callTool({
+      name: 'bom_build',
+      arguments: { ...args, decisions: [{ key: d.key, action: 'skip', remember: false }] },
+    }),
+  );
   assert.equal(plan.ok, true);
-  assert.equal(plan.takes[0].need, 6);
+  assert.deepEqual([plan.takes[0].need, plan.takes[0].designators], [6, 'R1, R2']);
+  assert.match(plan.manual[0], /J1 UART: 4 pins .*×3/);
+  assert.deepEqual(plan.skipped, ['D3 S1M']);
   assert.equal(s.items.get(admin, itemId).quantity, 20); // planning writes nothing
 
-  const ev = json(await client.callTool({ name: 'bom_commit', arguments: { plan_id: plan.id } }));
-  assert.equal(ev.name, 'teszt panel ×3');
+  const ev = json(await client.callTool({ name: 'bom_commit', arguments: { plan_id: plan.planId } }));
+  assert.deepEqual([ev.name, ev.takes], ['teszt panel ×3', 1]);
   assert.match(ev.note, /J1 UART/);
   assert.equal(s.items.get(admin, itemId).quantity, 14);
+  // the skipped S1M was not remembered: still undecided
+  const again = json(await client.callTool({ name: 'bom_analyze', arguments: { bom_text: bom } }));
+  assert.deepEqual(
+    again.lines.map((l: { action: string | null }) => l.action),
+    ['item', 'manual', null],
+  );
 
   // a connector booked by hand into the same event
   const after = json(
     await client.callTool({ name: 'stock_change', arguments: { item_id: itemId, delta: -1, event: 'teszt panel ×3' } }),
   );
   assert.equal(after.quantity, 13);
-  assert.equal(s.stock.getEvent(admin, ev.id).movements.length, 2);
+  assert.equal(s.stock.getEvent(admin, ev.eventId).movements.length, 2);
   await client.close();
 });

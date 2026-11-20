@@ -181,7 +181,8 @@ covers it. A booked event can be reverted from its page (or with the
 
 The steps are made for an AI assistant: `/api/mcp` is an MCP server
 (Streamable HTTP) with tools to search the stock, analyze a BOM, plan and book
-it, and change stock. Create an API token under ⚙ → **API tokens** (allow
+it (`bom_build`: one step from BOM text to a plan, asking only about
+undecided lines), and change stock. Create an API token under ⚙ → **API tokens** (allow
 changes for booking), then in Claude Code:
 
 ```sh
