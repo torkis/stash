@@ -1,0 +1,292 @@
+{
+  "server": {
+    "common": {
+      "notFound": "no such endpoint",
+      "internal": "internal error",
+      "badRequest": "bad request: {{detail}}"
+    },
+    "auth": {
+      "notLoggedIn": "not logged in",
+      "invalidCredentials": "wrong username or password",
+      "wrongCurrentPassword": "wrong current password",
+      "passwordTooShort": "the password must be at least {{min}} characters",
+      "invalidUsername": "invalid username",
+      "invalidRole": "invalid role",
+      "usernameTaken": "this username is taken",
+      "passwordsDiffer": "the passwords do not match",
+      "adminOnly": "admins only",
+      "invalidLocale": "unsupported language: {{locale}}"
+    },
+    "user": {
+      "notFound": "no such user",
+      "cannotDemoteSelf": "you cannot remove your own admin role",
+      "cannotDeleteSelf": "you cannot delete yourself"
+    },
+    "location": {
+      "notFound": "no such location",
+      "nameRequired": "the name is required",
+      "parentNotFound": "no such parent location",
+      "cycle": "a location cannot be placed under itself",
+      "hasChildren": "the location has sub-locations",
+      "hasItems": "the location has items",
+      "unknownTypes": "unknown type: {{types}}"
+    },
+    "item": {
+      "notFound": "no such item",
+      "invalidData": "invalid data",
+      "typeNotAllowed": "this type cannot be stored here; allowed: {{allowed}}",
+      "noItemsHere": "no items can be stored here",
+      "quantityInvalid": "the quantity must be a non-negative whole number",
+      "deltaInvalid": "the change must be a non-zero whole number",
+      "notEnoughStock": "only {{quantity}} in stock"
+    },
+    "event": {
+      "notFound": "no such event"
+    },
+    "field": {
+      "unknown": "unknown field",
+      "required": "required",
+      "invalidEnum": "not one of the allowed values",
+      "notNumber": "must be a number",
+      "invalid": "invalid value",
+      "min": "at least {{limit}}",
+      "max": "at most {{limit}}",
+      "invalidUrl": "invalid address (http:// or https://)"
+    },
+    "type": {
+      "notUsable": "type cannot be used: {{type}}"
+    },
+    "import": {
+      "missingColumns": "the CSV needs a \"type\" (new items) or \"id\" (updates) column",
+      "missingLocationColumns": "the CSV needs an \"id\" or \"path\" column",
+      "createLocationsAdminOnly": "only admins can create locations",
+      "itemNotFound": "no such item: #{{id}}",
+      "typeMissing": "the type is missing",
+      "typeUnknown": "unknown type: {{type}}",
+      "typeAbstract": "abstract type, cannot be used: {{type}}",
+      "locationIdNotFound": "no such location: #{{id}}",
+      "locationMissing": "the location is missing (location or location_id)",
+      "locationNotFound": "no such location: {{path}}",
+      "locationNotFoundCreatable": "no such location: {{path}} (an admin can let the import create it)",
+      "locationAmbiguous": "several locations named “{{name}}” at the same place",
+      "emptyPath": "empty location path",
+      "locationForbidden": "you have no access to this location",
+      "typeNotAllowedHere": "{{type}} cannot be stored here ({{path}}); allowed: {{allowed}}",
+      "columnNotInType": "column “{{column}}” is not a field of {{type}} (value: {{value}})",
+      "fieldError": "{{field}}: {{message}}",
+      "badQuantity": "invalid quantity: {{value}}",
+      "badMinStock": "invalid minimum: {{value}}",
+      "defaultEvent": "CSV import {{date}}",
+      "movementNote": "CSV import"
+    },
+    "change": {
+      "field": "{{field}}: {{from}} → {{to}}",
+      "type": "type: {{from}} → {{to}}",
+      "minStock": "minimum: {{from}} → {{to}}",
+      "location": "location: {{from}} → {{to}}",
+      "quantity": "quantity: {{from}} → {{to}}"
+    },
+    "value": {
+      "yes": "yes",
+      "no": "no",
+      "empty": "—"
+    }
+  },
+  "web": {
+    "common": {
+      "loading": "Loading…",
+      "notFoundOrForbidden": "Not found, or you have no access.",
+      "save": "Save",
+      "cancel": "Cancel",
+      "delete": "Delete",
+      "edit": "Edit",
+      "adminOnly": "Admins only.",
+      "yes": "yes",
+      "no": "no",
+      "pieces_one": "{{count}} pc",
+      "pieces_other": "{{count}} pcs"
+    },
+    "nav": {
+      "search": "Search",
+      "locations": "Locations",
+      "low": "Low stock",
+      "labels": "Labels",
+      "csv": "CSV",
+      "users": "Accounts",
+      "scan": "Scan QR code"
+    },
+    "login": {
+      "username": "Username",
+      "password": "Password",
+      "submit": "Log in"
+    },
+    "search": {
+      "placeholder": "Search: 4k7 0805, M3x10, flour…  (#12: location)",
+      "scan": "Scan",
+      "allTypes": "All types",
+      "lowTitle": "Low stock",
+      "allInStock": "Everything is in stock.",
+      "noResults": "No results.",
+      "count_one": "{{count}} item",
+      "count_other": "{{count}} items",
+      "csvExport": "CSV export"
+    },
+    "stock": {
+      "take": "Take",
+      "add": "Add",
+      "set": "Stocktake",
+      "setExact": "Enter quantity",
+      "inStock": "In stock: {{count}}",
+      "amount": "Quantity",
+      "actualAmount": "Actual quantity",
+      "event": "Event (optional)",
+      "eventPlaceholder": "e.g. Power supply board v1",
+      "note": "Note",
+      "notePlaceholder": "e.g. R3–R12",
+      "onlyHave": "Only {{count}} in stock.",
+      "after": "Afterwards: {{count}}",
+      "record": "Record",
+      "stocktakeNote": "stocktake"
+    },
+    "location": {
+      "newItem": "+ Item",
+      "label": "Label",
+      "allowed": "Holds: {{types}}",
+      "empty": "Empty.",
+      "noSuchPage": "No such page.",
+      "backToSearch": "Back to search"
+    },
+    "locations": {
+      "title": "Locations",
+      "new": "+ Location",
+      "itemCount_one": "{{count}} item",
+      "itemCount_other": "{{count}} items",
+      "none": "No visible locations yet."
+    },
+    "locationEdit": {
+      "titleEdit": "Edit location",
+      "titleNew": "New location",
+      "name": "Name",
+      "shortName": "Short name (for the label)",
+      "parent": "Parent location",
+      "topLevel": "— (top level)",
+      "allowedTypes": "Allowed item types (with descendants; empty: the parent’s apply)",
+      "titleFormat": "Title template (overrides the type’s, e.g. {value} {package})",
+      "note": "Note",
+      "access": "Visible to (with all sub-locations)",
+      "confirmDelete": "Delete this location?"
+    },
+    "itemNew": {
+      "title": "New item",
+      "type": "Type",
+      "quantity": "Quantity",
+      "added": "Added: {{title}}",
+      "saveNext": "Save and next",
+      "missingLocation": "The location is missing.",
+      "noItemsHere": "No items can be stored here."
+    },
+    "item": {
+      "minimum": "minimum: {{count}}",
+      "minStock": "Minimum stock (empty: the type’s)",
+      "minStockWithDefault": "Minimum stock (empty: the type’s, {{count}})",
+      "moveTo": "Move to…",
+      "move": "Move",
+      "history": "Stock history",
+      "confirmDelete": "Delete {{title}}? Its stock history is deleted too.",
+      "reason": {
+        "add": "added",
+        "take": "taken",
+        "correction": "stocktake",
+        "move": "moved",
+        "create": "created"
+      }
+    },
+    "fields": {
+      "siPlaceholder": "e.g. 4k7, 100n, 2.2M"
+    },
+    "users": {
+      "title": "Accounts",
+      "makeUser": "→ user",
+      "makeAdmin": "→ admin",
+      "password": "Password",
+      "newPasswordFor": "New password for {{name}}",
+      "confirmDelete": "Delete {{name}}?",
+      "newAccount": "New account",
+      "username": "Username",
+      "passwordMin": "Password (min. {{min}} characters)",
+      "role": "Role",
+      "create": "Create"
+    },
+    "account": {
+      "logout": "Log out",
+      "language": "Language",
+      "languageAuto": "Automatic (browser)",
+      "changePassword": "Change password",
+      "currentPassword": "Current password",
+      "newPassword": "New password (min. {{min}} characters)",
+      "submit": "Change"
+    },
+    "labels": {
+      "title": "Labels",
+      "size": "Size (Niimbot D110, 203 dpi)",
+      "qrContent": "QR content: {{url}}/<number>",
+      "downloadPng": "Download PNG",
+      "downloadZip": "Download ZIP ({{count}})",
+      "share": "Share…",
+      "clear": "Clear selection",
+      "locations": "Locations",
+      "withChildren": "+ sub-locations",
+      "fileFallback": "location"
+    },
+    "scanner": {
+      "title": "Scan QR code",
+      "hint": "Hold the label inside the frame",
+      "native": "native",
+      "notOurs": "Not a stash label: {{text}}",
+      "noCamera": "This browser gives no access to the camera.",
+      "httpsOnly": "The camera is only available over https.",
+      "denied": "Camera access is not allowed.",
+      "failed": "The camera did not start: {{message}}",
+      "close": "Close",
+      "zoom": "Zoom {{value}}×",
+      "torchOn": "Torch on",
+      "torchOff": "Torch off"
+    },
+    "transfer": {
+      "title": "Import / Export",
+      "export": "Export",
+      "exportHint": "UTF-8 CSV, comma separated. The search page exports the filtered list.",
+      "exportItems": "Items (CSV)",
+      "exportLocations": "Locations (CSV)",
+      "import": "Import",
+      "items": "Items",
+      "locations": "Locations",
+      "locationsAdmin": "Locations (admin)",
+      "itemsHelp": "Columns: id, type, location, quantity, min_stock, then the type’s fields (e.g. value, package). With an id the item is updated (only the given columns; an empty cell clears the field), otherwise a new item is created. Starting from an export is easiest.",
+      "locationsHelp": "Columns: id, path, name, short_name, allowed_types, title_format, note. With an id the location is updated, otherwise it is created at path.",
+      "file": "CSV file",
+      "createLocations": "Create missing locations (their allowed types become the imported items’ types)",
+      "eventName": "Event name for the stock movements (empty: “CSV import <date>”)",
+      "eventPlaceholder": "e.g. Spring stocktake",
+      "preview": "Preview",
+      "run_one": "Import ({{count}} row)",
+      "run_other": "Import ({{count}} rows)",
+      "runSkipping_one": "Import ({{count}} row, {{errors}} invalid skipped)",
+      "runSkipping_other": "Import ({{count}} rows, {{errors}} invalid skipped)",
+      "resultPreview": "Preview — {{file}}",
+      "resultDone": "Done — {{file}}",
+      "wouldCreate": "Would create {{count}} location(s): {{paths}}",
+      "created": "Created {{count}} location(s): {{paths}}",
+      "event": "Event: {{name}}",
+      "unknownColumns": "Unknown columns (ignored): {{columns}}",
+      "onlyChanges": "Only changed and invalid rows",
+      "line": "line {{line}}",
+      "action": {
+        "create": "new",
+        "update": "changed",
+        "unchanged": "unchanged",
+        "error": "invalid"
+      }
+    }
+  }
+}

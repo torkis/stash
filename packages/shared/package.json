@@ -1,0 +1,16 @@
+{
+  "name": "@stash/shared",
+  "private": true,
+  "type": "module",
+  "description": "Types and i18n catalogs shared by the stash server and web client",
+  "exports": {
+    "./model": "./src/model.ts",
+    "./i18n": "./src/i18n.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "i18next": "^27.2.2"
+  }
+}

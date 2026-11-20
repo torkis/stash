@@ -1,0 +1,169 @@
+// HTTP-level tests: auth, visibility inheritance, type rules, stock log, search, events.
+
+import { test, before } from 'node:test';
+import assert from 'node:assert/strict';
+import { buildApp, type App } from '../src/app.ts';
+import { createUser } from '../src/domain/users.ts';
+import { ftsQuery } from '../src/domain/items.ts';
+import { createServices } from '../src/services.ts';
+import { catalog } from './helpers.ts';
+import { openDatabase } from '../src/db/database.ts';
+
+let app: App;
+const cookies: Record<string, string> = {};
+
+async function req(who: string | null, method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', url: string, body?: object) {
+  const res = await app.inject({ method, url, payload: body, headers: who && cookies[who] ? { cookie: cookies[who]! } : {} });
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return { status: res.statusCode, body: (res.body ? res.json() : null) as any };
+}
+
+before(async () => {
+  const { db } = openDatabase(':memory:');
+  app = buildApp(createServices(db, catalog), { secureCookie: false });
+  await createUser(db, { username: 'admin', password: 'adminpassword', role: 'admin' });
+  await createUser(db, { username: 'anna', password: 'annapassword' });
+  for (const [who, password] of [
+    ['admin', 'adminpassword'],
+    ['anna', 'annapassword'],
+  ] as const) {
+    const res = await app.inject({ method: 'POST', url: '/api/auth/login', payload: { username: who, password } });
+    assert.equal(res.statusCode, 200);
+    cookies[who] = String(res.headers['set-cookie']).split(';')[0]!;
+  }
+});
+
+test('401 without login and for a wrong password; errors carry a code', async () => {
+  const anon = await req(null, 'GET', '/api/locations');
+  assert.equal(anon.status, 401);
+  assert.equal(anon.body.error.code, 'auth.notLoggedIn');
+  const res = await app.inject({ method: 'POST', url: '/api/auth/login', payload: { username: 'anna', password: 'wrong' } });
+  assert.equal(res.statusCode, 401);
+  assert.equal((await req('anna', 'GET', '/api/nope')).body.error.code, 'common.notFound');
+});
+
+test('request schemas reject malformed input', async () => {
+  const bad = await req('admin', 'POST', '/api/items', { type: 'SMD Resistor', locationId: 'abc' });
+  assert.equal(bad.status, 400);
+  assert.equal(bad.body.error.code, 'common.badRequest');
+  assert.equal((await req('admin', 'GET', '/api/items/0')).status, 400);
+});
+
+test('locations, access, items, stock, search, events', async () => {
+  // tree: Workshop > Parts box > SMD bag ; Pantry
+  const workshop = (await req('admin', 'POST', '/api/locations', { name: 'Műhely' })).body;
+  const box = (
+    await req('admin', 'POST', '/api/locations', {
+      name: 'Alkatrészdoboz',
+      shortName: 'ALK1',
+      parentId: workshop.id,
+      allowedTypes: ['ElectronicPart'],
+    })
+  ).body;
+  const bag = (
+    await req('admin', 'POST', '/api/locations', { name: 'SMD ellenállások', parentId: box.id, allowedTypes: ['SMD Resistor'] })
+  ).body;
+  const pantry = (await req('admin', 'POST', '/api/locations', { name: 'Spejz', allowedTypes: ['Household'] })).body;
+
+  // users only see granted locations
+  assert.equal((await req('anna', 'POST', '/api/locations', { name: 'x' })).body.error.code, 'auth.adminOnly');
+  assert.equal((await req('anna', 'GET', `/api/locations/${box.id}`)).status, 404);
+  await req('admin', 'PUT', `/api/locations/${box.id}/access`, { userIds: [2] });
+
+  // access is inherited downwards; ancestors appear as name-only stubs
+  const tree = (await req('anna', 'GET', '/api/locations')).body as Array<{ name: string; stub?: boolean }>;
+  assert.deepEqual(tree.map((l) => [l.name, Boolean(l.stub)]).sort(), [
+    ['Alkatrészdoboz', false],
+    ['Műhely', true],
+    ['SMD ellenállások', false],
+  ]);
+  assert.equal((await req('anna', 'GET', `/api/locations/${bag.id}`)).status, 200);
+  assert.equal((await req('anna', 'GET', `/api/locations/${workshop.id}`)).status, 404);
+
+  // type restrictions
+  const wrong = await req('anna', 'POST', '/api/items', { type: 'Food', locationId: bag.id, data: { name: 'liszt' } });
+  assert.equal(wrong.body.error.code, 'item.typeNotAllowed');
+  assert.equal(
+    (await req('anna', 'POST', '/api/items', { type: 'Food', locationId: pantry.id, data: { name: 'liszt' } })).status,
+    400,
+  );
+  const detail = (await req('anna', 'GET', `/api/locations/${box.id}`)).body;
+  assert.ok(detail.creatableTypes.includes('SMD Capacitor') && !detail.creatableTypes.includes('Resistor'));
+
+  const invalidData = await req('anna', 'POST', '/api/items', { type: 'SMD Resistor', locationId: bag.id, data: { value: 'x' } });
+  assert.equal(invalidData.body.error.code, 'item.invalidData');
+  assert.equal(invalidData.body.fieldErrors[0].field, 'value');
+
+  const r = await req('anna', 'POST', '/api/items', {
+    type: 'SMD Resistor',
+    locationId: bag.id,
+    quantity: 50,
+    data: { value: '4k7', package: '0603' },
+  });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.title, '4.7kΩ 0603 ±1%');
+
+  // stock
+  assert.equal((await req('anna', 'POST', `/api/items/${r.body.id}/stock`, { delta: -5 })).body.quantity, 45);
+  const tooMany = await req('anna', 'POST', `/api/items/${r.body.id}/stock`, { delta: -100 });
+  assert.equal(tooMany.body.error.code, 'item.notEnoughStock');
+  assert.equal((await req('anna', 'POST', `/api/items/${r.body.id}/stock`, { set: 40, note: 'leltár' })).body.quantity, 40);
+  const log = (await req('anna', 'GET', `/api/items/${r.body.id}/movements`)).body as Array<{
+    reason: string;
+    delta: number;
+    user: string;
+  }>;
+  assert.deepEqual(
+    log.map((m) => [m.reason, m.delta, m.user]),
+    [
+      ['correction', -5, 'anna'],
+      ['take', -5, 'anna'],
+      ['create', 50, 'anna'],
+    ],
+  );
+
+  // events group movements by name (case-insensitive)
+  await req('anna', 'POST', `/api/items/${r.body.id}/stock`, { delta: -10, event: 'Tápegység v1', note: 'R3-R12' });
+  await req('anna', 'POST', `/api/items/${r.body.id}/stock`, { delta: -2, event: 'tápegység V1' });
+  const events = (await req('anna', 'GET', '/api/events')).body;
+  assert.equal(events.length, 1);
+  assert.equal(events[0].movementCount, 2);
+  const ev = (await req('anna', 'GET', `/api/events/${events[0].id}`)).body;
+  assert.deepEqual(ev.movements.map((m: { delta: number }) => m.delta).sort(), [-10, -2]);
+  await req('anna', 'POST', `/api/items/${r.body.id}/stock`, { set: 40 });
+
+  // search in several notations, respecting visibility
+  const food = await req('admin', 'POST', '/api/items', {
+    type: 'Food',
+    locationId: pantry.id,
+    quantity: 0,
+    data: { name: 'Liszt', size: '1 kg' },
+  });
+  assert.equal(food.status, 200);
+  for (const q of ['4k7', '4.7k', 'ellenall 0603', '4K7', '4.7']) {
+    const hits = (await req('anna', 'GET', `/api/items?q=${encodeURIComponent(q)}`)).body as Array<{ id: number }>;
+    assert.deepEqual(
+      hits.map((h) => h.id),
+      [r.body.id],
+      q,
+    );
+  }
+  assert.deepEqual((await req('anna', 'GET', '/api/items?q=liszt')).body, []);
+  assert.equal((await req('admin', 'GET', '/api/items?q=liszt')).body.length, 1);
+  assert.equal((await req('anna', 'GET', `/api/items/${food.body.id}`)).status, 404);
+
+  // low stock: Household has min_stock 1
+  assert.deepEqual(
+    (await req('admin', 'GET', '/api/items?low=1')).body.map((i: { title: string }) => i.title),
+    ['Liszt 1 kg'],
+  );
+
+  // only empty locations can be deleted
+  assert.equal((await req('admin', 'DELETE', `/api/locations/${box.id}`)).body.error.code, 'location.hasChildren');
+});
+
+test('ftsQuery', () => {
+  assert.equal(ftsQuery('  '), null);
+  assert.equal(ftsQuery('4k7 ellen'), '"4k7" "ellen"*');
+  assert.equal(ftsQuery('a"b OR (c)'), '"a"* "b"* "OR"* "c"*');
+});

@@ -1,0 +1,147 @@
+// Stock changes, moves, the movement log and named events.
+
+import { nowIso, type Db } from '../db/database.ts';
+import { invalid, notFound, fieldError } from '../errors.ts';
+import { visibleFilter, visibleLocationIds } from './access.ts';
+import type { Items } from './items.ts';
+import type { ItemDetail, Movement, StockEvent, StockEventDetail, Actor } from '@stash/shared/model';
+
+export interface StockInput {
+  /** Add (positive) or take (negative). */
+  delta?: number | string;
+  /** Actual count from a stocktake (recorded as a correction). */
+  set?: number | string | null;
+  note?: string | null;
+  /** Event name; reused if it exists (case-insensitive), created otherwise. */
+  event?: string | null;
+  eventId?: number | null;
+}
+
+export interface MovementQuery {
+  itemId?: number;
+  locationId?: number;
+  eventId?: number;
+  limit?: number;
+}
+
+export type Stock = ReturnType<typeof createStock>;
+
+export function createStock(db: Db, items: Items) {
+  /** Event by id or name; a new name creates the event. */
+  function resolveEvent(user: Actor, { eventId, event }: { eventId?: number | null; event?: string | null }): number | null {
+    if (eventId) {
+      const e = db.prepare('SELECT id FROM stock_event WHERE id = ?').get(Number(eventId)) as { id: number } | undefined;
+      if (!e) throw invalid('event.notFound', {}, [fieldError('event', 'event.notFound')]);
+      return e.id;
+    }
+    const name = String(event ?? '').trim();
+    if (!name) return null;
+    const e = db.prepare('SELECT id FROM stock_event WHERE name = ? COLLATE NOCASE').get(name) as { id: number } | undefined;
+    if (e) return e.id;
+    return Number(db.prepare('INSERT INTO stock_event (name, created_by) VALUES (?, ?)').run(name, user.id).lastInsertRowid);
+  }
+
+  /** Recently used events (suggestions in the UI). */
+  function events(_user: Actor, { q, limit = 30 }: { q?: string; limit?: number } = {}): StockEvent[] {
+    const where = q ? 'WHERE e.name LIKE ?' : '';
+    const params = q ? [`%${q}%`] : [];
+    return db
+      .prepare(
+        `SELECT e.id, e.name, e.note, e.created_at AS createdAt,
+                COUNT(m.id) AS movementCount, COALESCE(MAX(m.created_at), e.created_at) AS lastUsedAt
+         FROM stock_event e LEFT JOIN stock_movement m ON m.event_id = e.id
+         ${where} GROUP BY e.id ORDER BY lastUsedAt DESC LIMIT ?`,
+      )
+      .all(...params, Math.min(Number(limit) || 30, 200)) as StockEvent[];
+  }
+
+  function getEvent(user: Actor, id: number): StockEventDetail {
+    const e = db.prepare('SELECT id, name, note, created_at AS createdAt FROM stock_event WHERE id = ?').get(id) as
+      Omit<StockEventDetail, 'movements'> | undefined;
+    if (!e) throw notFound('event.notFound');
+    return { ...e, movements: movements(user, { eventId: id, limit: 1000 }) };
+  }
+
+  function change(user: Actor, id: number, { delta, set, note, event, eventId }: StockInput = {}): ItemDetail {
+    const r = items.getRow(user, id);
+    let d: number;
+    let reason: 'add' | 'take' | 'correction';
+    if (set !== undefined && set !== null && set !== '') {
+      const target = Number(set);
+      if (!Number.isInteger(target) || target < 0)
+        throw invalid('item.quantityInvalid', {}, [fieldError('set', 'item.quantityInvalid')]);
+      d = target - r.quantity;
+      reason = 'correction';
+    } else {
+      d = Number(delta);
+      if (!Number.isInteger(d) || d === 0) throw invalid('item.deltaInvalid', {}, [fieldError('delta', 'item.deltaInvalid')]);
+      reason = d > 0 ? 'add' : 'take';
+    }
+    if (r.quantity + d < 0)
+      throw invalid('item.notEnoughStock', { quantity: r.quantity }, [
+        fieldError('delta', 'item.notEnoughStock', { quantity: r.quantity }),
+      ]);
+    if (d !== 0) {
+      db.transaction(() => {
+        const ev = resolveEvent(user, { event, eventId });
+        db.prepare('UPDATE item SET quantity = quantity + ?, updated_at = ? WHERE id = ?').run(d, nowIso(), id);
+        db.prepare(
+          `INSERT INTO stock_movement (item_id, delta, reason, from_location_id, note, user_id, event_id) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        ).run(id, d, reason, r.location_id, note?.trim() || null, user.id, ev);
+      })();
+    }
+    return items.get(user, id);
+  }
+
+  function move(user: Actor, id: number, { locationId, note }: { locationId?: number; note?: string | null } = {}): ItemDetail {
+    const r = items.getRow(user, id);
+    const to = Number(locationId);
+    if (to === r.location_id) return items.get(user, id);
+    items.checkPlacement(user, r.type, to);
+    db.transaction(() => {
+      db.prepare('UPDATE item SET location_id = ?, title = ?, updated_at = ? WHERE id = ?').run(
+        to,
+        items.titleFor(r.type, JSON.parse(r.data), to),
+        nowIso(),
+        id,
+      );
+      db.prepare(
+        `INSERT INTO stock_movement (item_id, delta, reason, from_location_id, to_location_id, note, user_id) VALUES (?, 0, 'move', ?, ?, ?, ?)`,
+      ).run(id, r.location_id, to, note?.trim() || null, user.id);
+      items.index(id);
+    })();
+    return items.get(user, id);
+  }
+
+  /** Movement log for an item, a location (without its subtree) or an event. */
+  function movements(user: Actor, { itemId, locationId, eventId, limit = 100 }: MovementQuery = {}): Movement[] {
+    const f = visibleFilter(visibleLocationIds(db, user), 'i.location_id');
+    const where = [f.sql];
+    const params = [...f.params];
+    if (itemId) {
+      where.push('m.item_id = ?');
+      params.push(itemId);
+    }
+    if (locationId) {
+      where.push('(m.from_location_id = ? OR m.to_location_id = ? OR i.location_id = ?)');
+      params.push(locationId, locationId, locationId);
+    }
+    if (eventId) {
+      where.push('m.event_id = ?');
+      params.push(eventId);
+    }
+    return db
+      .prepare(
+        `SELECT m.id, m.item_id AS itemId, i.title AS itemTitle, m.delta, m.reason,
+                m.from_location_id AS fromLocationId, m.to_location_id AS toLocationId,
+                m.note, u.username AS user, m.created_at AS createdAt,
+                m.event_id AS eventId, e.name AS eventName
+         FROM stock_movement m JOIN item i ON i.id = m.item_id LEFT JOIN user u ON u.id = m.user_id
+         LEFT JOIN stock_event e ON e.id = m.event_id
+         WHERE ${where.join(' AND ')} ORDER BY m.created_at DESC, m.id DESC LIMIT ?`,
+      )
+      .all(...params, Math.min(Number(limit) || 100, 1000)) as Movement[];
+  }
+
+  return { resolveEvent, events, getEvent, change, move, movements };
+}

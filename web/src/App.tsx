@@ -1,0 +1,128 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Routes, Route, NavLink, useParams, useNavigate } from 'react-router';
+import { useTranslation } from 'react-i18next';
+import type { Actor, TypeInfo } from '@stash/shared/model';
+import { api, setUnauthorizedHandler } from './api.ts';
+import { applyLocale, setCurrency } from './i18n.ts';
+import { SessionContext, type AppConfig } from './session.ts';
+import { ScanIcon } from './components/icons.tsx';
+import Scanner from './components/Scanner.tsx';
+import Login from './pages/Login.tsx';
+import Search from './pages/Search.tsx';
+import Location from './pages/Location.tsx';
+import Locations from './pages/Locations.tsx';
+import LocationEdit from './pages/LocationEdit.tsx';
+import Item from './pages/Item.tsx';
+import ItemNew from './pages/ItemNew.tsx';
+import Users from './pages/Users.tsx';
+import Account from './pages/Account.tsx';
+import Labels from './pages/Labels.tsx';
+import Transfer from './pages/Transfer.tsx';
+
+export default function App() {
+  const { t } = useTranslation();
+  const [user, setUser] = useState<Actor | null | undefined>(undefined); // undefined: loading, null: logged out
+  const [types, setTypes] = useState<TypeInfo[]>([]);
+  const [config, setConfig] = useState<AppConfig>({});
+  const [scanning, setScanning] = useState(false);
+
+  const refreshUser = useCallback(async () => {
+    try {
+      setUser(await api.get<Actor>('/auth/me'));
+    } catch {
+      setUser(null);
+    }
+  }, []);
+
+  useEffect(() => {
+    setUnauthorizedHandler(() => setUser(null));
+    void refreshUser();
+  }, [refreshUser]);
+
+  // the server resolves the language (user setting, else browser); follow it
+  const lang = user ? applyLocale(user.lang) : null;
+
+  useEffect(() => {
+    if (!lang) return;
+    // type and field labels come localized from the server
+    void api.get<TypeInfo[]>('/types').then(setTypes);
+    api
+      .get<AppConfig>('/config')
+      .then((c) => {
+        setCurrency(c.currency);
+        setConfig(c);
+      })
+      .catch(() => {});
+  }, [lang]);
+
+  const typeMap = useMemo(() => Object.fromEntries(types.map((ty) => [ty.name, ty])), [types]);
+  const session = useMemo(
+    () => (user ? { user, types, typeMap, config, refreshUser, openScanner: () => setScanning(true) } : null),
+    [user, types, typeMap, config, refreshUser],
+  );
+
+  if (user === undefined) return null;
+  if (!session) return <Login onLogin={() => void refreshUser()} />;
+
+  return (
+    <SessionContext.Provider value={session}>
+      <header className="topbar">
+        <NavLink to="/" className="brand">
+          stash
+        </NavLink>
+        <button className="scan-button" onClick={() => setScanning(true)} aria-label={t('nav.scan')} title={t('nav.scan')}>
+          <ScanIcon />
+        </button>
+        <nav>
+          <NavLink to="/" end>
+            {t('nav.search')}
+          </NavLink>
+          <NavLink to="/locations">{t('nav.locations')}</NavLink>
+          <NavLink to="/low">{t('nav.low')}</NavLink>
+          <NavLink to="/labels">{t('nav.labels')}</NavLink>
+          <NavLink to="/data">{t('nav.csv')}</NavLink>
+          {session.user.role === 'admin' && <NavLink to="/users">{t('nav.users')}</NavLink>}
+          <NavLink to="/account" title={session.user.username}>
+            ⚙
+          </NavLink>
+        </nav>
+      </header>
+      <main>
+        <Routes>
+          <Route path="/" element={<Search />} />
+          <Route path="/low" element={<Search low />} />
+          <Route path="/locations" element={<Locations />} />
+          <Route path="/locations/new" element={<LocationEdit />} />
+          <Route path="/locations/:id/edit" element={<LocationEdit />} />
+          <Route path="/items/new" element={<ItemNew />} />
+          <Route path="/items/:id" element={<Item />} />
+          <Route path="/labels" element={<Labels />} />
+          <Route path="/data" element={<Transfer />} />
+          <Route path="/users" element={<Users />} />
+          <Route path="/account" element={<Account onLogout={() => setUser(null)} />} />
+          {/* short URL in label QR codes: /123 (and the older /l/123) */}
+          <Route path="/l/:id" element={<LocationRoute />} />
+          <Route path="/:id" element={<LocationRoute />} />
+        </Routes>
+      </main>
+      {scanning && <Scanner onClose={() => setScanning(false)} />}
+    </SessionContext.Provider>
+  );
+}
+
+function LocationRoute() {
+  const { t } = useTranslation();
+  const { id = '' } = useParams();
+  const navigate = useNavigate();
+  if (!/^\d+$/.test(id)) {
+    return (
+      <div className="empty">
+        {t('location.noSuchPage')}{' '}
+        <button className="link" onClick={() => navigate('/')}>
+          {t('location.backToSearch')}
+        </button>
+      </div>
+    );
+  }
+  return <Location id={Number(id)} />;
+}

@@ -1,0 +1,44 @@
+import { Type } from 'typebox';
+import type { App, RouteContext } from '../app.ts';
+import { IdParams, Nullable } from './schemas.ts';
+
+const LocationBody = Type.Object({
+  name: Type.Optional(Type.String()),
+  shortName: Type.Optional(Nullable(Type.String())),
+  parentId: Type.Optional(Nullable(Type.Integer())),
+  allowedTypes: Type.Optional(Type.Array(Type.String())),
+  titleFormat: Type.Optional(Nullable(Type.String())),
+  note: Type.Optional(Nullable(Type.String())),
+});
+
+export function locationRoutes(app: App, { services: s }: RouteContext): void {
+  app.get('/locations', async (req) => s.locations.tree(req.user));
+
+  app.get('/locations/:id', { schema: { params: IdParams } }, async (req) => s.locations.get(req.user, req.params.id));
+
+  app.post('/locations', { schema: { body: LocationBody } }, async (req) => s.locations.create(req.user, req.body));
+
+  app.patch('/locations/:id', { schema: { params: IdParams, body: LocationBody } }, async (req) =>
+    s.updateLocation(req.user, req.params.id, req.body),
+  );
+
+  app.delete('/locations/:id', { schema: { params: IdParams } }, async (req) => {
+    s.locations.remove(req.user, req.params.id);
+    return { ok: true };
+  });
+
+  app.put(
+    '/locations/:id/access',
+    { schema: { params: IdParams, body: Type.Object({ userIds: Type.Array(Type.Integer()) }) } },
+    async (req) => s.locations.setAccess(req.user, req.params.id, req.body.userIds),
+  );
+
+  app.get(
+    '/locations/:id/movements',
+    { schema: { params: IdParams, querystring: Type.Object({ limit: Type.Optional(Type.Integer({ minimum: 1 })) }) } },
+    async (req) => {
+      s.locations.get(req.user, req.params.id); // visibility check
+      return s.stock.movements(req.user, { locationId: req.params.id, limit: req.query.limit });
+    },
+  );
+}

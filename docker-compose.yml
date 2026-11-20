@@ -1,0 +1,35 @@
+# Example deployment. Copy and adjust it for your environment.
+#
+# After the first start, create the admin:
+#   docker compose exec stash stash user add <name> --admin
+#
+# Item types: ./config/types.yaml (the bundled catalog is used if it is
+# missing). After editing it:
+#   docker compose run --rm stash stash catalog check
+#   docker compose restart stash
+# Schema migrations and declared catalog changes run at startup, after an
+# automatic backup into ./data/backups/.
+
+services:
+  stash:
+    build: .
+    image: stash:latest
+    container_name: stash
+    restart: unless-stopped
+    ports:
+      - '3000:3000'
+    volumes:
+      - ./data:/data
+      - ./config:/config:ro
+    environment:
+      # time zone for timestamps in texts (e.g. default import event names)
+      # TZ: Europe/Berlin
+      # behind a TLS-terminating reverse proxy: its IP/CIDR, so X-Forwarded-* is trusted
+      # TRUST_PROXY: 10.0.0.2
+      # encoded in label QR codes as <PUBLIC_URL>/<location number>; keep it short
+      # PUBLIC_URL: https://stash.example.com
+      # language when neither the user nor the browser chooses one (hu, en)
+      # STASH_DEFAULT_LOCALE: en
+      # currency of price fields (ISO 4217)
+      # STASH_CURRENCY: EUR
+      LOG_LEVEL: info

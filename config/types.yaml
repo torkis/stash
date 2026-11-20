@@ -1,0 +1,313 @@
+# Item type catalog. Rules: SPEC.md section 4.
+#
+# Field types: string, text, number, integer, boolean, enum, price, si, url
+# Labels: plain text or per language: label: { hu: Ellenállás, en: Resistor }
+# Enum values are language-neutral keys (stored in the database), optionally
+# with labels and old names:
+#   values: [ "0805", { rectifier: { label: { hu: egyenirányító, en: rectifier }, renamed_from: [egyenirányító] } } ]
+# Suggestion lists are data, not translated.
+#
+# Field properties: required, default, label, unit, min, max, values (enum),
+#   suggestions (string: suggestion list, free text still allowed),
+#   renamed_from (list of old keys)
+# Type keys: parent, abstract, label, fields, title, min_stock,
+#   renamed_from (list of old type names), removed_fields (list of dropped keys)
+#
+# Title: {field} substitution; a whitespace-separated chunk is dropped when it
+# refers to an empty field ("±{tolerance}%"). SI fields are shown with units.
+#
+# Evolving the catalog: a new optional field can be added any time; a new
+# required field needs a default. Renaming or removing a field or type must
+# be declared (renamed_from / removed_fields) — undeclared changes that leave
+# stored data invalid stop the server. Check with: stash catalog check
+#
+# Labels are Hungarian for now; they become translatable in the i18n phase.
+
+types:
+  Item:
+    abstract: true
+    label: { hu: Elem, en: Item }
+    fields:
+      description: { type: text, label: { hu: Leírás, en: Description } }
+
+  # --- Electronics -----------------------------------------------------------
+
+  ElectronicPart:
+    parent: Item
+    abstract: true
+    label: { hu: Elektronikai alkatrész, en: Electronic part }
+    fields:
+      manufacturer: { type: string, label: { hu: Gyártó, en: Manufacturer } }
+      mpn:          { type: string, label: { hu: Gyártói cikkszám, en: Part number } }
+      datasheet:    { type: url, label: { hu: Adatlap, en: Datasheet } }
+      package:      { type: string, label: { hu: Tok, en: Package } }
+      supplier:     { type: string, label: { hu: Beszerzési hely, en: Supplier }, suggestions: [Mouser, Digi-Key, Farnell, TME, LCSC, AliExpress] }
+
+  Resistor:
+    parent: ElectronicPart
+    abstract: true
+    label: { hu: Ellenállás, en: Resistor }
+    fields:
+      value:     { type: si, unit: Ω, required: true, label: { hu: Érték, en: Value } }
+      tolerance: { type: number, unit: "%", default: 1, label: { hu: Tűrés, en: Tolerance } }
+      power:     { type: si, unit: W, label: { hu: Teljesítmény, en: Power } }
+    title: "{value} {package} ±{tolerance}%"
+
+  SMD Resistor:
+    parent: Resistor
+    label: { hu: SMD ellenállás, en: SMD resistor }
+    fields:
+      package: { type: enum, values: ["0402", "0603", "0805", "1206", "2010", "2512"], default: "0805", required: true, label: { hu: Tok, en: Package } }
+
+  THT Resistor:
+    parent: Resistor
+    label: { hu: THT ellenállás, en: THT resistor }
+    fields:
+      package: { type: enum, values: ["MF0204", "MF0207", "MF0411", "SQP-5", "SQP-10"], required: true, label: { hu: Tok, en: Package } }
+
+  Capacitor:
+    parent: ElectronicPart
+    abstract: true
+    label: { hu: Kondenzátor, en: Capacitor }
+    fields:
+      value:      { type: si, unit: F, required: true, label: { hu: Érték, en: Value } }
+      voltage:    { type: si, unit: V, label: { hu: Feszültség, en: Voltage } }
+      dielectric: { type: string, label: { hu: Dielektrikum / fajta, en: Dielectric / kind }, suggestions: [X7R, X5R, NP0, C0G, Y5V, X2, tantál, elektrolit, fólia] }
+      tolerance:  { type: number, unit: "%", label: { hu: Tűrés, en: Tolerance } }
+    title: "{value} {voltage} {dielectric} {package}"
+
+  SMD Capacitor:
+    parent: Capacitor
+    label: { hu: SMD kondenzátor, en: SMD capacitor }
+    fields:
+      package: { type: string, label: { hu: Tok, en: Package }, suggestions: ["0402", "0603", "0805", "1206", "1210", "2220", "Tantál A", "Tantál B", "Tantál C", "Tantál D"] }
+
+  THT Capacitor:
+    parent: Capacitor
+    label: { hu: THT kondenzátor, en: THT capacitor }
+    fields:
+      package: { type: string, label: { hu: Tok, en: Package }, suggestions: [radiális, axiális, "raszter 2.54mm", "raszter 5mm"] }
+
+  Inductor:
+    parent: ElectronicPart
+    label: { hu: Induktivitás, en: Inductor }
+    fields:
+      value:   { type: si, unit: H, required: true, label: { hu: Érték, en: Value } }
+      current: { type: si, unit: A, label: { hu: Áram, en: Current } }
+    title: "{value} {package}"
+
+  Ferrite Bead:
+    parent: ElectronicPart
+    label: { hu: Ferrit gyöngy, en: Ferrite bead }
+    fields:
+      impedance: { type: si, unit: Ω, required: true, label: { hu: Impedancia @100MHz, en: Impedance @100MHz } }
+      current:   { type: si, unit: A, label: { hu: Áram, en: Current } }
+    title: "{impedance}@100MHz {package}"
+
+  Diode:
+    parent: ElectronicPart
+    label: { hu: Dióda, en: Diode }
+    fields:
+      value:   { type: string, required: true, label: { hu: Típus, en: Part } }
+      kind:
+        type: enum
+        label: { hu: Fajta, en: Kind }
+        values:
+          - rectifier: { label: { hu: "egyenirányító", en: "rectifier" }, renamed_from: ["egyenirányító"] }
+          - schottky: { label: { hu: "Schottky", en: "Schottky" }, renamed_from: ["Schottky"] }
+          - zener: { label: { hu: "Zener", en: "Zener" }, renamed_from: ["Zener"] }
+          - tvs: { label: { hu: "TVS", en: "TVS" }, renamed_from: ["TVS"] }
+          - switching: { label: { hu: "kapcsoló", en: "switching" }, renamed_from: ["kapcsoló"] }
+          - diac: { label: { hu: "diac", en: "diac" } }
+      package: { type: string, label: { hu: Tok, en: Package }, suggestions: [DO-35, DO-41, DO-201, SOD-123, SOD-323, MiniMELF, SMA, SMB, TO-220] }
+    title: "{value} {kind} {package}"
+
+  Transistor:
+    parent: ElectronicPart
+    abstract: true
+    label: { hu: "Tranzisztor, triac", en: "Transistor, triac" }
+    fields:
+      value: { type: string, required: true, label: { hu: Típus, en: Part } }
+      kind:
+        type: enum
+        label: { hu: Fajta, en: Kind }
+        values:
+          - npn: { label: { hu: "BJT NPN", en: "BJT NPN" }, renamed_from: ["BJT NPN"] }
+          - pnp: { label: { hu: "BJT PNP", en: "BJT PNP" }, renamed_from: ["BJT PNP"] }
+          - nmos: { label: { hu: "N-MOSFET", en: "N-MOSFET" }, renamed_from: ["N-MOSFET"] }
+          - pmos: { label: { hu: "P-MOSFET", en: "P-MOSFET" }, renamed_from: ["P-MOSFET"] }
+          - triac: { label: { hu: "triac", en: "triac" } }
+          - thyristor: { label: { hu: "tirisztor", en: "thyristor" }, renamed_from: ["tirisztor"] }
+    title: "{value} {kind} {package}"
+
+  SMD Transistor:
+    parent: Transistor
+    label: { hu: "SMD tranzisztor, triac", en: "SMD transistor, triac" }
+    fields:
+      package: { type: string, label: { hu: Tok, en: Package }, suggestions: [SOT-23, SOT-323, SOT-223, SOT-89, DPAK, D2PAK, SO-8] }
+
+  THT Transistor:
+    parent: Transistor
+    label: { hu: "THT tranzisztor, triac", en: "THT transistor, triac" }
+    fields:
+      package: { type: string, label: { hu: Tok, en: Package }, suggestions: [TO-92, TO-126, TO-220, TO-247, TO-3P] }
+
+  IC:
+    parent: ElectronicPart
+    label: { hu: IC, en: IC }
+    fields:
+      value:    { type: string, required: true, label: { hu: Típus, en: Part } }
+      function: { type: string, label: { hu: Funkció, en: Function }, suggestions: [OPAMP, LDO, DC-DC, DAC, ADC, MCU, logika, interfész, szűrő] }
+      package:  { type: string, label: { hu: Tok, en: Package }, suggestions: [DIP-8, DIP-16, SO-8, SO-16, SO-20, SOT-23-5, SOT-223, TSSOP-20, QFN, LQFP-48] }
+    title: "{value} {function} {package}"
+
+  Optocoupler:
+    parent: ElectronicPart
+    label: { hu: Optocsatoló, en: Optocoupler }
+    fields:
+      value: { type: string, required: true, label: { hu: Típus, en: Part } }
+    title: "{value} {package}"
+
+  LED:
+    parent: ElectronicPart
+    label: { hu: LED, en: LED }
+    fields:
+      color:   { type: string, label: { hu: Szín, en: Color }, suggestions: [piros, zöld, sárga, kék, fehér, narancs, "piros/zöld", RGB, IR] }
+      package: { type: string, label: { hu: Tok, en: Package }, suggestions: [3mm, 5mm, "0603", "0805", "1206"] }
+    title: "LED {color} {package}"
+
+  Crystal:
+    parent: ElectronicPart
+    label: { hu: Kvarc, en: Crystal }
+    fields:
+      frequency: { type: si, unit: Hz, required: true, label: { hu: Frekvencia, en: Frequency } }
+      package:   { type: string, label: { hu: Tok, en: Package }, suggestions: [HC49, HC49 SMD, "3215", "2016"] }
+    title: "{frequency} {package}"
+
+  Connector:
+    parent: ElectronicPart
+    label: { hu: Csatlakozó, en: Connector }
+    fields:
+      name:   { type: string, required: true, label: { hu: Név, en: Name } }
+      pins:   { type: integer, min: 1, label: { hu: Pólusszám, en: Pins } }
+      pitch:  { type: number, unit: mm, label: { hu: Osztás, en: Pitch } }
+      gender:
+        type: enum
+        label: { hu: Kivitel, en: Kind }
+        values:
+          - male: { label: { hu: "apa", en: "male" }, renamed_from: ["apa"] }
+          - female: { label: { hu: "anya", en: "female" }, renamed_from: ["anya"] }
+          - housing: { label: { hu: "ház", en: "housing" }, renamed_from: ["ház"] }
+          - contact: { label: { hu: "érintkező", en: "contact" }, renamed_from: ["érintkező"] }
+          - socket: { label: { hu: "aljzat", en: "socket" }, renamed_from: ["aljzat"] }
+          - plug: { label: { hu: "dugó", en: "plug" }, renamed_from: ["dugó"] }
+    title: "{name}"
+
+  Module:
+    parent: ElectronicPart
+    label: { hu: Modul, en: Module }
+    fields:
+      name:  { type: string, required: true, label: { hu: Név, en: Name } }
+      price: { type: price, label: { hu: Ár, en: Price } }
+    title: "{name}"
+
+  Other Part:
+    parent: ElectronicPart
+    label: { hu: Egyéb alkatrész, en: Other part }
+    fields:
+      name: { type: string, required: true, label: { hu: Név, en: Name } }
+    title: "{name}"
+
+  # --- Screws, DIY -----------------------------------------------------
+
+  Screw:
+    parent: Item
+    abstract: true
+    label: { hu: Csavar, en: Screw }
+    fields:
+      head:
+        type: enum
+        label: { hu: Fej, en: Head }
+        values:
+          - countersunk: { label: { hu: "süllyesztett", en: "countersunk" }, renamed_from: ["süllyesztett"] }
+          - pan: { label: { hu: "lencse", en: "pan" }, renamed_from: ["lencse"] }
+          - cylinder: { label: { hu: "hengeres", en: "cylinder" }, renamed_from: ["hengeres"] }
+          - hex: { label: { hu: "hatlap", en: "hex" }, renamed_from: ["hatlap"] }
+      drive:
+        type: enum
+        label: { hu: Meghajtás, en: Drive }
+        values:
+          - pz: { label: { hu: "PZ", en: "PZ" }, renamed_from: ["PZ"] }
+          - ph: { label: { hu: "PH", en: "PH" }, renamed_from: ["PH"] }
+          - tx: { label: { hu: "TX", en: "Torx" }, renamed_from: ["TX"] }
+          - hex_socket: { label: { hu: "imbusz", en: "hex socket" }, renamed_from: ["imbusz"] }
+          - slotted: { label: { hu: "hasíték", en: "slotted" }, renamed_from: ["hasíték"] }
+      material:
+        type: enum
+        label: { hu: Anyag, en: Material }
+        values:
+          - zinc: { label: { hu: "horganyzott", en: "zinc plated" }, renamed_from: ["horganyzott"] }
+          - stainless: { label: { hu: "rozsdamentes", en: "stainless" }, renamed_from: ["rozsdamentes"] }
+          - black: { label: { hu: "fekete", en: "black" }, renamed_from: ["fekete"] }
+
+  Metric Screw:
+    parent: Screw
+    label: { hu: Metrikus csavar, en: Metric screw }
+    fields:
+      thread: { type: enum, values: ["M2", "M2.5", "M3", "M4", "M5", "M6", "M8", "M10"], required: true, label: { hu: Menet, en: Thread } }
+      length: { type: integer, unit: mm, required: true, min: 1, label: { hu: Hossz, en: Length } }
+    title: "{thread}x{length} {head} {drive}"
+
+  Wood Screw:
+    parent: Screw
+    label: { hu: Forgácslap csavar, en: Chipboard screw }
+    fields:
+      diameter: { type: number, unit: mm, required: true, label: { hu: Átmérő, en: Diameter } }
+      length:   { type: integer, unit: mm, required: true, min: 1, label: { hu: Hossz, en: Length } }
+    title: "{diameter}x{length} {head} {drive}"
+
+  Drill Bit:
+    parent: Item
+    label: { hu: Fúrószár, en: Drill bit }
+    fields:
+      kind:
+        type: enum
+        label: { hu: Fajta, en: Kind }
+        required: true
+        values:
+          - metal: { label: { hu: "fém", en: "metal" }, renamed_from: ["fém"] }
+          - wood: { label: { hu: "fa", en: "wood" }, renamed_from: ["fa"] }
+          - masonry: { label: { hu: "kő", en: "masonry" }, renamed_from: ["kő"] }
+          - glass_tile: { label: { hu: "üveg/csempe", en: "glass/tile" }, renamed_from: ["üveg/csempe"] }
+      diameter: { type: number, unit: mm, required: true, label: { hu: Átmérő, en: Diameter } }
+    title: "{kind} Ø{diameter}mm"
+
+  # --- Household -------------------------------------------------------------
+
+  Household:
+    parent: Item
+    abstract: true
+    label: { hu: Háztartás, en: Household }
+    min_stock: 1
+    fields:
+      name: { type: string, required: true, label: { hu: Név, en: Name } }
+      size: { type: string, label: { hu: Kiszerelés, en: Pack size } }
+      brand: { type: string, label: { hu: Márka, en: Brand } }
+    title: "{name} {size}"
+
+  Food:
+    parent: Household
+    label: { hu: Élelmiszer, en: Food }
+
+  Supply:
+    parent: Household
+    label: { hu: Háztartási fogyóeszköz, en: Household supply }
+
+  # --- General -------------------------------------------------------------
+
+  Misc:
+    parent: Item
+    label: { hu: Egyéb, en: Other }
+    fields:
+      name: { type: string, required: true, label: { hu: Név, en: Name } }
+    title: "{name}"

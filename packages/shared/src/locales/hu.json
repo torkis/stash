@@ -1,0 +1,292 @@
+{
+  "server": {
+    "common": {
+      "notFound": "nincs ilyen végpont",
+      "internal": "belső hiba",
+      "badRequest": "hibás kérés: {{detail}}"
+    },
+    "auth": {
+      "notLoggedIn": "nincs bejelentkezve",
+      "invalidCredentials": "hibás felhasználónév vagy jelszó",
+      "wrongCurrentPassword": "hibás jelenlegi jelszó",
+      "passwordTooShort": "a jelszó legalább {{min}} karakter legyen",
+      "invalidUsername": "érvénytelen felhasználónév",
+      "invalidRole": "érvénytelen szerepkör",
+      "usernameTaken": "már van ilyen felhasználó",
+      "passwordsDiffer": "a két jelszó nem egyezik",
+      "adminOnly": "csak adminnak",
+      "invalidLocale": "nem támogatott nyelv: {{locale}}"
+    },
+    "user": {
+      "notFound": "nincs ilyen felhasználó",
+      "cannotDemoteSelf": "saját magad admin jogát nem veheted el",
+      "cannotDeleteSelf": "saját magadat nem törölheted"
+    },
+    "location": {
+      "notFound": "nincs ilyen hely",
+      "nameRequired": "a név kötelező",
+      "parentNotFound": "nincs ilyen szülő hely",
+      "cycle": "egy hely nem kerülhet önmaga alá",
+      "hasChildren": "a helynek vannak alhelyei",
+      "hasItems": "a helyen vannak elemek",
+      "unknownTypes": "ismeretlen típus: {{types}}"
+    },
+    "item": {
+      "notFound": "nincs ilyen elem",
+      "invalidData": "hibás adatok",
+      "typeNotAllowed": "ez a típus nem tehető erre a helyre; megengedett: {{allowed}}",
+      "noItemsHere": "erre a helyre nem tehető elem",
+      "quantityInvalid": "a mennyiség nemnegatív egész szám",
+      "deltaInvalid": "a változás nem nulla egész szám",
+      "notEnoughStock": "csak {{quantity}} db van"
+    },
+    "event": {
+      "notFound": "nincs ilyen esemény"
+    },
+    "field": {
+      "unknown": "ismeretlen mező",
+      "required": "kötelező",
+      "invalidEnum": "nem választható érték",
+      "notNumber": "számot kell megadni",
+      "invalid": "érvénytelen érték",
+      "min": "legalább {{limit}}",
+      "max": "legfeljebb {{limit}}",
+      "invalidUrl": "érvénytelen cím (http:// vagy https://)"
+    },
+    "type": {
+      "notUsable": "nem használható típus: {{type}}"
+    },
+    "import": {
+      "missingColumns": "a CSV-ben kell \"type\" (új elemhez) vagy \"id\" (módosításhoz) oszlop",
+      "missingLocationColumns": "a CSV-ben kell \"id\" vagy \"path\" oszlop",
+      "createLocationsAdminOnly": "helyet csak admin hozhat létre",
+      "itemNotFound": "nincs ilyen elem: #{{id}}",
+      "typeMissing": "hiányzik a típus",
+      "typeUnknown": "ismeretlen típus: {{type}}",
+      "typeAbstract": "absztrakt típus, nem használható: {{type}}",
+      "locationIdNotFound": "nincs ilyen hely: #{{id}}",
+      "locationMissing": "hiányzik a hely (location vagy location_id)",
+      "locationNotFound": "nincs ilyen hely: {{path}}",
+      "locationNotFoundCreatable": "nincs ilyen hely: {{path}} (létrehozható az importnál, admin)",
+      "locationAmbiguous": "több „{{name}}” nevű hely is van ugyanott",
+      "emptyPath": "üres hely-útvonal",
+      "locationForbidden": "ehhez a helyhez nincs jogod",
+      "typeNotAllowedHere": "a(z) {{type}} típus nem tehető ide ({{path}}); megengedett: {{allowed}}",
+      "columnNotInType": "a(z) „{{column}}” oszlop nem mezője a(z) {{type}} típusnak (érték: {{value}})",
+      "fieldError": "{{field}}: {{message}}",
+      "badQuantity": "hibás mennyiség: {{value}}",
+      "badMinStock": "hibás minimum: {{value}}",
+      "defaultEvent": "CSV import {{date}}",
+      "movementNote": "CSV import"
+    },
+    "change": {
+      "field": "{{field}}: {{from}} → {{to}}",
+      "type": "típus: {{from}} → {{to}}",
+      "minStock": "minimum: {{from}} → {{to}}",
+      "location": "hely: {{from}} → {{to}}",
+      "quantity": "mennyiség: {{from}} → {{to}}"
+    },
+    "value": {
+      "yes": "igen",
+      "no": "nem",
+      "empty": "—"
+    }
+  },
+  "web": {
+    "common": {
+      "loading": "Betöltés…",
+      "notFoundOrForbidden": "Nem található, vagy nincs hozzá jogod.",
+      "save": "Mentés",
+      "cancel": "Mégse",
+      "delete": "Törlés",
+      "edit": "Szerkesztés",
+      "adminOnly": "Csak adminnak.",
+      "yes": "igen",
+      "no": "nem",
+      "pieces_one": "{{count}} db",
+      "pieces_other": "{{count}} db"
+    },
+    "nav": {
+      "search": "Keresés",
+      "locations": "Helyek",
+      "low": "Fogyóban",
+      "labels": "Címkék",
+      "csv": "CSV",
+      "users": "Fiókok",
+      "scan": "QR-kód beolvasása"
+    },
+    "login": {
+      "username": "Felhasználónév",
+      "password": "Jelszó",
+      "submit": "Belépés"
+    },
+    "search": {
+      "placeholder": "Keresés: 4k7 0805, M3x10, liszt…  (#12: hely)",
+      "scan": "Beolvasás",
+      "allTypes": "Minden típus",
+      "lowTitle": "Fogyóban",
+      "allInStock": "Minden van készleten.",
+      "noResults": "Nincs találat.",
+      "count_one": "{{count}} elem",
+      "count_other": "{{count}} elem",
+      "csvExport": "CSV export"
+    },
+    "stock": {
+      "take": "Elvétel",
+      "add": "Hozzáadás",
+      "set": "Leltár",
+      "setExact": "Mennyiség megadása",
+      "inStock": "Készleten: {{count}} db",
+      "amount": "Darabszám",
+      "actualAmount": "Tényleges darabszám",
+      "event": "Esemény (opcionális)",
+      "eventPlaceholder": "pl. Tápegység panel v1",
+      "note": "Megjegyzés",
+      "notePlaceholder": "pl. R3–R12",
+      "onlyHave": "Csak {{count}} db van.",
+      "after": "Utána: {{count}} db",
+      "record": "Rögzítés",
+      "stocktakeNote": "leltár"
+    },
+    "location": {
+      "newItem": "+ Elem",
+      "label": "Címke",
+      "allowed": "Tárolható: {{types}}",
+      "empty": "Üres.",
+      "noSuchPage": "Nincs ilyen oldal.",
+      "backToSearch": "Vissza a kereséshez"
+    },
+    "locations": {
+      "title": "Helyek",
+      "new": "+ Hely",
+      "itemCount_one": "{{count}} elem",
+      "itemCount_other": "{{count}} elem",
+      "none": "Még nincs látható hely."
+    },
+    "locationEdit": {
+      "titleEdit": "Hely szerkesztése",
+      "titleNew": "Új hely",
+      "name": "Név",
+      "shortName": "Rövid név (címkére)",
+      "parent": "Szülő hely",
+      "topLevel": "— (legfelső szint)",
+      "allowedTypes": "Tárolható típusok (leszármazottakkal; ha üres, a szülőé érvényes)",
+      "titleFormat": "Cím sablon (felülírja a típusét, pl. {value} {package})",
+      "note": "Megjegyzés",
+      "access": "Láthatja (az összes alhelyével együtt)",
+      "confirmDelete": "Biztosan törlöd a helyet?"
+    },
+    "itemNew": {
+      "title": "Új elem",
+      "type": "Típus",
+      "quantity": "Darabszám",
+      "added": "Felvéve: {{title}}",
+      "saveNext": "Mentés és következő",
+      "missingLocation": "Hiányzik a hely.",
+      "noItemsHere": "Erre a helyre nem tehető elem."
+    },
+    "item": {
+      "minimum": "minimum: {{count}} db",
+      "minStock": "Minimum készlet (üres: a típusé)",
+      "minStockWithDefault": "Minimum készlet (üres: a típusé, {{count}})",
+      "moveTo": "Áthelyezés ide…",
+      "move": "Áthelyez",
+      "history": "Készlettörténet",
+      "confirmDelete": "Törlöd: {{title}}? A készlettörténete is törlődik.",
+      "reason": {
+        "add": "hozzáadás",
+        "take": "elvétel",
+        "correction": "leltár",
+        "move": "áthelyezés",
+        "create": "felvétel"
+      }
+    },
+    "fields": {
+      "siPlaceholder": "pl. 4k7, 100n, 2.2M"
+    },
+    "users": {
+      "title": "Fiókok",
+      "makeUser": "→ user",
+      "makeAdmin": "→ admin",
+      "password": "Jelszó",
+      "newPasswordFor": "Új jelszó: {{name}}",
+      "confirmDelete": "Törlöd: {{name}}?",
+      "newAccount": "Új fiók",
+      "username": "Felhasználónév",
+      "passwordMin": "Jelszó (min. {{min}} karakter)",
+      "role": "Szerepkör",
+      "create": "Létrehozás"
+    },
+    "account": {
+      "logout": "Kilépés",
+      "language": "Nyelv",
+      "languageAuto": "Automatikus (böngésző szerint)",
+      "changePassword": "Jelszócsere",
+      "currentPassword": "Jelenlegi jelszó",
+      "newPassword": "Új jelszó (min. {{min}} karakter)",
+      "submit": "Módosítás"
+    },
+    "labels": {
+      "title": "Címkék",
+      "size": "Méret (Niimbot D110, 203 dpi)",
+      "qrContent": "QR tartalma: {{url}}/<szám>",
+      "downloadPng": "PNG letöltés",
+      "downloadZip": "Letöltés ZIP-ben ({{count}})",
+      "share": "Megosztás…",
+      "clear": "Kijelölés törlése",
+      "locations": "Helyek",
+      "withChildren": "+ alhelyek",
+      "fileFallback": "hely"
+    },
+    "scanner": {
+      "title": "QR-kód beolvasása",
+      "hint": "Tartsd a címkét a keretbe",
+      "native": "natív",
+      "notOurs": "Nem stash címke: {{text}}",
+      "noCamera": "Ez a böngésző nem ad hozzáférést a kamerához.",
+      "httpsOnly": "A kamera csak https-en érhető el.",
+      "denied": "A kamera használata nincs engedélyezve.",
+      "failed": "A kamera nem indult el: {{message}}",
+      "close": "Bezárás",
+      "zoom": "Zoom {{value}}×",
+      "torchOn": "Vaku be",
+      "torchOff": "Vaku ki"
+    },
+    "transfer": {
+      "title": "Import / Export",
+      "export": "Export",
+      "exportHint": "UTF-8 CSV, vesszővel elválasztva. A keresés oldalon a szűrt lista is exportálható.",
+      "exportItems": "Elemek (CSV)",
+      "exportLocations": "Helyek (CSV)",
+      "import": "Import",
+      "items": "Elemek",
+      "locations": "Helyek",
+      "locationsAdmin": "Helyek (admin)",
+      "itemsHelp": "Oszlopok: id, type, location, quantity, min_stock, majd a típus mezői (pl. value, package). Ha van id, az elem módosul (csak a megadott oszlopok; üres cella törli a mezőt), különben új elem jön létre. A legegyszerűbb egy exportból kiindulni.",
+      "locationsHelp": "Oszlopok: id, path, name, short_name, allowed_types, title_format, note. Ha van id, a hely módosul, különben a path szerint létrejön.",
+      "file": "CSV fájl",
+      "createLocations": "Hiányzó helyek létrehozása (a tárolható típusok az odakerülő elemekéi lesznek)",
+      "eventName": "Esemény neve a készletmozgásokhoz (üres: „CSV import <dátum>”)",
+      "eventPlaceholder": "pl. Tavaszi leltár",
+      "preview": "Előnézet",
+      "run_one": "Importálás ({{count}} sor)",
+      "run_other": "Importálás ({{count}} sor)",
+      "runSkipping_one": "Importálás ({{count}} sor, {{errors}} hibás kimarad)",
+      "runSkipping_other": "Importálás ({{count}} sor, {{errors}} hibás kimarad)",
+      "resultPreview": "Előnézet — {{file}}",
+      "resultDone": "Kész — {{file}}",
+      "wouldCreate": "Létrejönne {{count}} hely: {{paths}}",
+      "created": "Létrejött {{count}} hely: {{paths}}",
+      "event": "Esemény: {{name}}",
+      "unknownColumns": "Ismeretlen oszlopok (figyelmen kívül): {{columns}}",
+      "onlyChanges": "Csak a változó és hibás sorok",
+      "line": "{{line}}. sor",
+      "action": {
+        "create": "új",
+        "update": "módosul",
+        "unchanged": "változatlan",
+        "error": "hibás"
+      }
+    }
+  }
+}

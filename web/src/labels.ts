@@ -1,0 +1,172 @@
+// Label PNGs for the Niimbot D110: 203 dpi = 8 dots/mm. QR code on the left
+// (the location's short URL), the short name large on the right, number and
+// full name below. Every dot is pure black or white, as the thermal head prints.
+
+import qrcode from 'qrcode-generator';
+import { zipSync } from 'fflate';
+// The label font ships with the app, so every device renders the same image.
+// Latin and Latin Extended (ő, ű) subsets only.
+import '@fontsource/roboto-condensed/latin-500.css';
+import '@fontsource/roboto-condensed/latin-700.css';
+import '@fontsource/roboto-condensed/latin-ext-500.css';
+import '@fontsource/roboto-condensed/latin-ext-700.css';
+
+export const DOTS_PER_MM = 8;
+export const SIZES = {
+  '30x12': { label: '30 × 12 mm', w: 30, h: 12 },
+  '40x12': { label: '40 × 12 mm', w: 40, h: 12 },
+} as const;
+export type SizeKey = keyof typeof SIZES;
+export const isSizeKey = (s: string | null): s is SizeKey => s !== null && s in SIZES;
+
+export interface LabelLocation {
+  id: number;
+  name: string;
+  shortName?: string | null;
+}
+
+const QUIET = 2; // quiet zone in modules
+export const LABEL_FONT = '"Roboto Condensed", sans-serif';
+// above this luminance a dot is white; higher keeps thin strokes
+const THRESHOLD = 190;
+
+/** Loads the font files; the canvas uses the font only once they are loaded. */
+export function loadLabelFont(): Promise<unknown> {
+  const sample = 'AaÁáŐőŰű0123#';
+  return Promise.all([
+    document.fonts.load('700 40px "Roboto Condensed"', sample),
+    document.fonts.load('500 16px "Roboto Condensed"', sample),
+  ]);
+}
+
+export function locationUrl(baseUrl: string, id: number): string {
+  return `${baseUrl.replace(/\/$/, '')}/${id}`;
+}
+
+function qrMatrix(text: string) {
+  const q = qrcode(0, 'L');
+  q.addData(text, 'Byte');
+  q.make();
+  return { n: q.getModuleCount(), dark: (r: number, c: number) => q.isDark(r, c) };
+}
+
+/** Largest font size (down to minSize) at which `text` fits `maxWidth`. */
+function fitFont(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  weight: number,
+  font: string,
+  maxWidth: number,
+  maxSize: number,
+  minSize: number,
+): number {
+  for (let size = maxSize; size > minSize; size--) {
+    ctx.font = `${weight} ${size}px ${font}`;
+    if (ctx.measureText(text).width <= maxWidth) return size;
+  }
+  ctx.font = `${weight} ${minSize}px ${font}`;
+  return minSize;
+}
+
+function truncate(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string {
+  if (ctx.measureText(text).width <= maxWidth) return text;
+  let s = text;
+  while (s.length > 1 && ctx.measureText(`${s}…`).width > maxWidth) s = s.slice(0, -1);
+  return `${s}…`;
+}
+
+/** Renders one label. Call `await loadLabelFont()` first. */
+export function renderLabel(loc: LabelLocation, sizeKey: SizeKey, baseUrl: string, font = LABEL_FONT): HTMLCanvasElement {
+  const size = SIZES[sizeKey];
+  const W = size.w * DOTS_PER_MM;
+  const H = size.h * DOTS_PER_MM;
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d')!;
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, W, H);
+
+  // QR: whole dots per module, centered vertically
+  const { n, dark } = qrMatrix(locationUrl(baseUrl, loc.id));
+  const mod = Math.floor(H / (n + 2 * QUIET));
+  const qrSize = (n + 2 * QUIET) * mod;
+  const qy = Math.floor((H - qrSize) / 2);
+  ctx.fillStyle = '#000';
+  for (let r = 0; r < n; r++) {
+    for (let c = 0; c < n; c++) {
+      if (dark(r, c)) ctx.fillRect((QUIET + c) * mod, qy + (QUIET + r) * mod, mod, mod);
+    }
+  }
+
+  // text next to the QR code
+  const x = qrSize + 2;
+  const maxW = W - x - DOTS_PER_MM; // 1 mm right margin
+  const big = loc.shortName || loc.name;
+  ctx.textBaseline = 'alphabetic';
+  const bigSize = fitFont(ctx, big, 700, font, maxW, Math.round(H * 0.5), 14);
+  const small = Math.max(13, Math.round(H * 0.17));
+  let detail = `#${loc.id}`;
+  if (loc.shortName && loc.name !== loc.shortName) detail += `  ${loc.name}`;
+
+  // vertically centered: large line + small line
+  const total = bigSize * 0.78 + 6 + small * 0.78;
+  let y = Math.round((H - total) / 2 + bigSize * 0.78);
+  ctx.font = `700 ${bigSize}px ${font}`;
+  ctx.fillText(truncate(ctx, big, maxW), x, y);
+  y += 6 + Math.round(small * 0.78) + 2;
+  ctx.font = `500 ${small}px ${font}`;
+  ctx.fillText(truncate(ctx, detail, maxW), x, y);
+
+  threshold(ctx, W, H);
+  return canvas;
+}
+
+/** Anti-aliased grey dots -> black/white. */
+function threshold(ctx: CanvasRenderingContext2D, W: number, H: number): void {
+  const img = ctx.getImageData(0, 0, W, H);
+  const d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const v = d[i]! * 0.299 + d[i + 1]! * 0.587 + d[i + 2]! * 0.114 < THRESHOLD ? 0 : 255;
+    d[i] = d[i + 1] = d[i + 2] = v;
+    d[i + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+/** File name for a label; `fallback` is used when the name has no usable characters. */
+export function labelFileName(loc: LabelLocation, fallback = 'location'): string {
+  const name = (loc.shortName || loc.name).replace(/[\\/:*?"<>|\s]+/g, '_').replace(/^_+|_+$/g, '');
+  return `${loc.id}-${name || fallback}.png`;
+}
+
+export const canvasToBlob = (canvas: HTMLCanvasElement) =>
+  new Promise<Blob>((resolve, reject) =>
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('PNG encoding failed'))), 'image/png'),
+  );
+
+export async function zipLabels(entries: Array<{ name: string; blob: Blob }>): Promise<Blob> {
+  const files: Record<string, Uint8Array> = {};
+  for (const { name, blob } of entries) files[name] = new Uint8Array(await blob.arrayBuffer());
+  return new Blob([zipSync(files, { level: 0 })], { type: 'application/zip' });
+}
+
+export function download(blob: Blob, name: string): void {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** On phones, the share sheet (e.g. straight into the Niimbot app), if available. */
+export function canShareFiles(files: File[]): boolean {
+  try {
+    return Boolean(navigator.canShare?.({ files }));
+  } catch {
+    return false;
+  }
+}
