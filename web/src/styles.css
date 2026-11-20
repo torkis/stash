@@ -105,7 +105,9 @@ code {
   letter-spacing: -0.02em;
   padding: 0.2rem 0.25rem;
 }
-.topbar .brand:hover,
+.topbar .brand:hover {
+  background: none;
+}
 .topbar nav {
   display: flex;
   gap: 0.25rem;
