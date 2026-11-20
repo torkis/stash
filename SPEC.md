@@ -81,8 +81,8 @@ types:
     abstract: true
     fields:
       manufacturer: { type: string }
-      mpn:          { type: string, label: Gyártói cikkszám }
-      datasheet:    { type: url, label: Adatlap }
+      mpn:          { type: string }
+      datasheet:    { type: url }
       package:      { type: string, suggestions: [SOT-23, TO-92] }
 
   SMD Resistor:
@@ -99,8 +99,10 @@ types:
 stored as a number, shown with an SI prefix; farads never use milli), `url`
 (http/https only, opens in a new tab).
 
-**Field properties:** `required`, `default`, `label`, `unit`, `min`/`max`,
-`values` (enum), `suggestions` (free text with a suggestion list).
+**Field properties:** `required`, `default`, `unit`, `min`/`max`,
+`values` (enum keys), `suggestions` (free text with suggested keys: a key or a
+label in any language is stored as the key, other text as typed; codes like
+`X7R` need no label).
 
 **Inheritance:** a child gets its parent's fields and may override them by
 key (e.g. `package` becomes an enum). The server resolves the chain at
@@ -131,12 +133,27 @@ once with them.
 **System fields** (not in the schema): `id`, `type`, `location_id`,
 `quantity`, `min_stock` (per-item override), timestamps.
 
-**Localization of the catalog:** type, field and enum value labels may be
-given per language. Enum values are stored as keys; `renamed_from` on a value
-migrates old stored values (and old CSV files still import). Item titles are
-rendered in the viewer's language; the stored title (sorting, full-text
-index) uses the default language, and the index contains every language's
-labels.
+**Localization of the catalog:** `types.yaml` is language-neutral; labels
+live in `types.properties` next to it (Java properties):
+
+```properties
+kind.hu=Fajta                         # shared by every type with a "kind" field
+kind.en=Kind
+transistor.value.hu=Típus             # override for Transistor and its subtypes
+transistor.kind.values.npn=BJT NPN    # no locale: every language
+transistor.kind.values.thyristor.hu=tirisztor
+smd_transistor.hu=SMD tranzisztor     # type label (not inherited)
+```
+
+Lookup: the type, its ancestors (nearest first), then no type; each with the
+locale, then without; then the same in the default language; finally the raw
+key. Suggestion keys are labelled the same way (`.values.<key>`). Unknown
+types, fields or values in the file are errors; `stash catalog
+check` lists missing labels. Enum values are stored as keys; `renamed_from` on
+a value migrates old stored values (and old CSV files still import). Item
+titles are rendered in the viewer's language; the stored title (sorting,
+full-text index) uses the default language, and the index contains every
+language's labels.
 
 ## 5. Locations
 

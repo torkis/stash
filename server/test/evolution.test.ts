@@ -132,10 +132,7 @@ test('enum values declared with renamed_from are migrated to keys', () => {
         fields: {
           size: {
             type: 'enum',
-            values: [
-              { small: { label: { hu: 'kicsi', en: 'small' }, renamed_from: ['kicsi'] } },
-              { large: { hu: 'nagy', en: 'large' } },
-            ],
+            values: [{ small: { renamed_from: ['kicsi'] } }, 'large'],
           },
         },
       },

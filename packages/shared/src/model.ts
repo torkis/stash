@@ -19,8 +19,9 @@ export interface FieldInfo {
   max?: number;
   /** Enum keys (stored values). */
   values?: string[];
-  /** Enum key -> label in the request's language. */
+  /** Enum value / suggestion key -> label in the request's language. */
   valueLabels?: Record<string, string>;
+  /** Suggestion keys; the server stores a typed label in any language as its key. */
   suggestions?: string[];
 }
 

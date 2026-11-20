@@ -70,14 +70,77 @@ test('catalog labels, enum keys and titles are localized', () => {
   // search finds both languages and the key
   const words = catalog.searchText('Diode', data).split(' ');
   for (const w of ['rectifier', 'egyenirányító', 'Dióda', 'Diode']) assert.ok(words.includes(w), w);
-  // old values are accepted and mapped to keys
-  const v = catalog.validate('Diode', { value: 'x', kind: 'egyenirányító' });
+  // values renamed with renamed_from are still accepted and mapped to the key
+  const renamed = createCatalog({
+    types: { P: { fields: { kind: { type: 'enum', values: [{ rectifier: { renamed_from: ['egyenirányító'] } }] } } } },
+  });
+  const v = renamed.validate('P', { kind: 'egyenirányító' });
   assert.ok(v.ok && v.data.kind === 'rectifier');
 });
 
-test('catalog rejects unknown locales and duplicate enum keys', () => {
-  assert.throws(() => createCatalog({ types: { A: { label: { de: 'X' } } } }), /unknown locale/);
+test('catalog rejects inline labels and duplicate enum keys', () => {
+  assert.throws(() => createCatalog({ types: { A: { label: 'X' } } }), /unknown key "label"/);
+  assert.throws(
+    () => createCatalog({ types: { A: { fields: { k: { type: 'enum', values: [{ a: { hu: 'x' } }] } } } } }),
+    /types.properties/,
+  );
   assert.throws(() => createCatalog({ types: { A: { fields: { k: { type: 'enum', values: ['a', 'a'] } } } } }), /duplicate/);
+});
+
+const doc = {
+  types: {
+    Part: { abstract: true, fields: { kind: { type: 'enum', values: ['a', 'b'] }, name: { type: 'string' } } },
+    'SMD Part': { parent: 'Part', fields: { thread: { type: 'enum', values: ['M2.5', 'M3'] } } },
+  },
+};
+
+test('properties: syntax, prefixes, inheritance and locale fallback', () => {
+  const c = createCatalog(
+    doc,
+    [
+      '# comment',
+      '! comment too',
+      'kind.hu = Fajta',
+      'kind.en: Kind',
+      'part.hu=Alkatrész',
+      'smd_part.kind.values.a=Alpha',
+      'part.kind.values.a.hu=Á',
+      'part.kind.values.b.hu=Bé',
+      'smd_part.thread.values.M2.5=M2,5',
+      'name.hu=Név \\u00e9s \\',
+      '    folytatás',
+    ].join('\n'),
+  );
+  assert.equal(c.fieldLabel('SMD Part', 'kind', 'hu'), 'Fajta');
+  assert.equal(c.fieldLabel('SMD Part', 'kind', 'en'), 'Kind');
+  assert.equal(c.fieldLabel('SMD Part', 'name', 'hu'), 'Név és folytatás');
+  assert.equal(c.fieldLabel('SMD Part', 'name', 'en'), 'Név és folytatás', 'falls back to the default locale');
+  assert.equal(c.fieldLabel('SMD Part', 'thread', 'en'), 'thread', 'falls back to the key');
+  // the type's own language-neutral label beats the parent's localized one
+  assert.equal(c.valueLabel('SMD Part', 'kind', 'a', 'hu'), 'Alpha');
+  // inherited from the parent
+  assert.equal(c.valueLabel('SMD Part', 'kind', 'b', 'hu'), 'Bé');
+  assert.equal(c.valueLabel('SMD Part', 'thread', 'M2.5', 'en'), 'M2,5');
+  // type labels are not inherited
+  assert.equal(c.label('Part', 'hu'), 'Alkatrész');
+  assert.equal(c.label('SMD Part', 'hu'), 'SMD Part');
+  const missing = c.labels.missing().map((m) => `${m.locale}:${m.what}`);
+  assert.ok(
+    missing.includes('en:type Part') && missing.includes('en:Part.name') && missing.includes('en:Part.kind.values.b'),
+    missing.join(),
+  );
+  assert.ok(!missing.includes('hu:Part.kind'));
+});
+
+test('properties: unknown types, fields and values are errors', () => {
+  assert.throws(() => createCatalog(doc, 'nosuch.hu=X'), /unknown type or field "nosuch"/);
+  assert.throws(() => createCatalog(doc, 'part.thread=X'), /unknown field "thread" of Part/);
+  assert.throws(() => createCatalog(doc, 'kind.values.c=X'), /"c" is not a value or suggestion of kind/);
+  assert.throws(() => createCatalog(doc, 'kind.label=X'), /expected/);
+});
+
+test('the bundled catalog is fully labelled in every language', () => {
+  assert.deepEqual(catalog.labels.missing(), []);
 });
 
 test('API: language from the browser, then from the user setting', async () => {
@@ -126,4 +189,27 @@ test('config: public URL and currency come from the server configuration', async
   const cookie = String(login.headers['set-cookie']).split(';')[0]!;
   const res = await app.inject({ method: 'GET', url: '/api/config', headers: { cookie } });
   assert.deepEqual(res.json(), { publicUrl: 'https://stash.example.com', currency: 'EUR' });
+});
+
+test('suggestions: labels in any language are stored as keys, free text stays', () => {
+  const ok = (data: Record<string, unknown>) => {
+    const r = catalog.validate('THT Capacitor', { value: '1u', ...data });
+    assert.ok(r.ok, JSON.stringify(!r.ok && r.errors));
+    return r.data;
+  };
+  assert.equal(ok({ dielectric: 'tantál' }).dielectric, 'tantalum');
+  assert.equal(ok({ dielectric: 'Tantalum' }).dielectric, 'tantalum');
+  assert.equal(ok({ dielectric: 'x7r' }).dielectric, 'X7R');
+  assert.equal(ok({ dielectric: 'Mica' }).dielectric, 'Mica');
+  assert.equal(ok({ package: 'raszter 5mm' }).package, 'pitch_5mm');
+  // shown in the viewer's language, in titles and to the UI
+  const data = { value: 1e-6, voltage: 50, dielectric: 'electrolytic' };
+  assert.equal(catalog.title('THT Capacitor', data, null, 'hu'), '1µF 50V elektrolit');
+  assert.equal(catalog.title('THT Capacitor', data, null, 'en'), '1µF 50V electrolytic');
+  const field = catalog
+    .toJSON('hu')
+    .find((t) => t.name === 'LED')!
+    .fields.find((f) => f.key === 'color')!;
+  assert.equal(field.valueLabels!.red_green, 'piros/zöld');
+  assert.ok(catalog.searchText('LED', { color: 'red' }).split(' ').includes('piros'));
 });

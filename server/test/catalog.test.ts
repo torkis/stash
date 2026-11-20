@@ -7,7 +7,8 @@ test('inheritance: a child overrides a parent field and keeps its position', () 
   const t = catalog.get('SMD Resistor')!;
   assert.deepEqual(t.ancestors, ['Item', 'ElectronicPart', 'Resistor']);
   assert.equal(t.fields.get('package')!.type, 'enum');
-  assert.deepEqual(t.fields.get('package')!.label, { hu: 'Tok', en: 'Package' });
+  assert.equal(catalog.fieldLabel('SMD Resistor', 'package', 'hu'), 'Tok');
+  assert.equal(catalog.fieldLabel('SMD Resistor', 'package', 'en'), 'Package');
   const keys = [...t.fields.keys()];
   assert.ok(keys.indexOf('package') < keys.indexOf('value'));
 });

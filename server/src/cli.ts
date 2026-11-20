@@ -3,7 +3,7 @@
 //   stash user add <name> [--admin]   (asks for the password)
 //   stash user list
 //   stash user passwd <name>
-//   stash catalog check                validate types.yaml and the stored data against it
+//   stash catalog check                validate types.yaml (+ labels) and the stored data against it
 //   stash db migrate                   apply pending schema migrations (the server does this too)
 //   stash db backup                    consistent copy into data/backups/
 
@@ -65,6 +65,11 @@ try {
     const concrete = [...catalog.types.values()].filter((t) => !t.abstract).length;
     console.log(`${config.typesPath}: ${catalog.types.size} types, ${concrete} usable`);
     const db = openDb();
+    const missing = catalog.labels.missing();
+    if (missing.length) {
+      console.log(`labels missing from types.properties (the UI shows the key or the default language):`);
+      for (const m of missing) console.log(`  ${m.locale}: ${m.what}`);
+    }
     const plan = planEvolution(db, catalog);
     db.close();
     if (!plan.problems.length && !plan.items.length && !plan.locations.length) {

@@ -42,6 +42,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
 }
 
 // Falls back to the bundled catalog if the configured (mounted) one is missing.
+// Labels are read from types.properties next to the chosen types.yaml.
 function typesPath(configured: string | undefined): string {
   const bundled = here('../../config/types.yaml');
   if (configured && existsSync(configured)) return configured;

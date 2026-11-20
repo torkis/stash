@@ -4,20 +4,20 @@
 // Evolution keys (see SPEC / evolution.ts):
 //   type:  renamed_from: [OldName], removed_fields: [old_key]
 //   field: renamed_from: [old_key]
-//   enum value: { key: { label: …, renamed_from: [old value] } }
+//   enum value: { key: { renamed_from: [old value] } }
 //
-// Labels may be plain text or per locale: label: { hu: Ellenállás, en: Resistor }.
-// Enum values are language-neutral keys; their labels are given per value:
-//   values: [ "0805", { rectifier: { hu: egyenirányító, en: rectifier } } ]
+// The catalog is language-neutral. Labels of types, fields and enum values
+// come from a properties file next to it (types.properties, see labels.ts).
 
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import YAML from 'yaml';
 import { Ajv, type ErrorObject, type ValidateFunction } from 'ajv';
 import addFormatsModule from 'ajv-formats';
 import { parseSi, formatSi, compactSi } from './si.ts';
 import { fieldError, type FieldError } from '../errors.ts';
 import type { FieldType, ItemData, TypeInfo } from '@stash/shared/model';
-import { DEFAULT_LOCALE, LOCALES, isLocale, localize, type Locale, type LocalizedText } from '@stash/shared/i18n';
+import { DEFAULT_LOCALE, LOCALES, type Locale } from '@stash/shared/i18n';
+import { CatalogLabels, parseProperties, type PropertyEntry } from './labels.ts';
 
 export type { ItemData };
 
@@ -36,12 +36,11 @@ export const FIELD_TYPES = [
   'url',
 ] as const satisfies readonly FieldType[];
 
-const FIELD_KEYS = ['type', 'label', 'required', 'default', 'unit', 'min', 'max', 'values', 'suggestions', 'renamed_from'];
-const TYPE_KEYS = ['parent', 'abstract', 'label', 'fields', 'title', 'min_stock', 'renamed_from', 'removed_fields'];
+const FIELD_KEYS = ['type', 'required', 'default', 'unit', 'min', 'max', 'values', 'suggestions', 'renamed_from'];
+const TYPE_KEYS = ['parent', 'abstract', 'fields', 'title', 'min_stock', 'renamed_from', 'removed_fields'];
 
 export interface FieldDef {
   type: FieldType;
-  label?: LocalizedText;
   required?: boolean;
   default?: unknown;
   unit?: string;
@@ -49,8 +48,6 @@ export interface FieldDef {
   max?: number;
   /** Enum keys, in order. */
   values?: string[];
-  /** Enum key -> label (only for keys that have one). */
-  valueLabels?: Record<string, LocalizedText>;
   /** Old enum value -> current key. */
   valueRenames?: Record<string, string>;
   suggestions?: string[];
@@ -59,7 +56,6 @@ export interface FieldDef {
 
 export interface ItemType {
   name: string;
-  label: LocalizedText;
   parent: string | null;
   ancestors: string[];
   abstract: boolean;
@@ -78,7 +74,6 @@ type RawField = Record<string, unknown>;
 interface RawType {
   parent?: string;
   abstract?: boolean;
-  label?: LocalizedText;
   fields?: Record<string, RawField>;
   title?: string;
   min_stock?: number;
@@ -86,11 +81,16 @@ interface RawType {
   removed_fields?: string[];
 }
 
-export function loadCatalog(path: string): Catalog {
-  return createCatalog(YAML.parse(readFileSync(path, 'utf8')));
+/**
+ * Loads types.yaml and, if present, the labels next to it (same name,
+ * .properties extension, or an explicit path).
+ */
+export function loadCatalog(path: string, labelsPath = path.replace(/\.ya?ml$/, '') + '.properties'): Catalog {
+  const labels = existsSync(labelsPath) ? parseProperties(readFileSync(labelsPath, 'utf8')) : [];
+  return createCatalog(YAML.parse(readFileSync(path, 'utf8')), labels, labelsPath.split('/').at(-1));
 }
 
-export function createCatalog(doc: unknown): Catalog {
+export function createCatalog(doc: unknown, labels: PropertyEntry[] | string = [], labelsSource?: string): Catalog {
   const raw = (doc as { types?: Record<string, RawType> } | null)?.types;
   if (!raw || typeof raw !== 'object') throw new CatalogError('missing "types" key');
 
@@ -119,14 +119,13 @@ export function createCatalog(doc: unknown): Catalog {
         merged = { ...base, ...stripUndefined(next), type: base.type };
       } else {
         // On a type change only display properties are inherited.
-        merged = { ...next, label: next.label ?? base?.label, unit: next.unit ?? base?.unit };
+        merged = { ...next, unit: next.unit ?? base?.unit };
       }
       fields.set(key, checkField(name, key, merged));
     }
 
     const type: ItemType = {
       name,
-      label: localizedText(name, def.label) ?? name,
       parent: parent?.name ?? null,
       ancestors: parent ? [...parent.ancestors, parent.name] : [],
       abstract: Boolean(def.abstract),
@@ -151,7 +150,8 @@ export function createCatalog(doc: unknown): Catalog {
 
   for (const name of Object.keys(raw)) resolve(name);
   checkRenames(resolved);
-  return new Catalog(resolved);
+  const entries = typeof labels === 'string' ? parseProperties(labels) : labels;
+  return new Catalog(resolved, new CatalogLabels(resolved, entries, labelsSource));
 }
 
 function toFieldDef(typeName: string, key: string, f: RawField): FieldDef {
@@ -161,14 +161,12 @@ function toFieldDef(typeName: string, key: string, f: RawField): FieldDef {
   const enumValues = f.values === undefined ? undefined : parseValues(`${typeName}.${key}`, f.values);
   return {
     type: f.type as FieldType,
-    label: localizedText(`${typeName}.${key}`, f.label),
     required: f.required as boolean | undefined,
     default: f.default,
     unit: f.unit as string | undefined,
     min: f.min as number | undefined,
     max: f.max as number | undefined,
     values: enumValues?.keys,
-    valueLabels: enumValues?.labels,
     valueRenames: enumValues?.renames,
     suggestions: f.suggestions as string[] | undefined,
     renamedFrom: f.renamed_from === undefined ? undefined : stringList(`${typeName}.${key}`, 'renamed_from', f.renamed_from),
@@ -185,28 +183,13 @@ function stringList(where: string, key: string, v: unknown): string[] {
   return v.map(String);
 }
 
-function localizedText(where: string, v: unknown): LocalizedText | undefined {
-  if (v === undefined || v === null) return undefined;
-  if (typeof v === 'string' || typeof v === 'number') return String(v);
-  if (typeof v === 'object' && !Array.isArray(v)) {
-    const entries = Object.entries(v as Record<string, unknown>);
-    for (const [loc, text] of entries) {
-      if (!isLocale(loc)) throw new CatalogError(`${where}: unknown locale "${loc}" in label (supported: ${LOCALES.join(', ')})`);
-      if (typeof text !== 'string') throw new CatalogError(`${where}: label for "${loc}" must be text`);
-    }
-    return Object.fromEntries(entries) as LocalizedText;
-  }
-  throw new CatalogError(`${where}: label must be text or { locale: text }`);
-}
-
 /**
- * Enum values: a list whose entries are a key ("0805") or a single-key map
- * { key: label } / { key: { label, renamed_from } }.
+ * Enum values: a list whose entries are a key ("0805") or, for renamed
+ * values, { key: { renamed_from: [old, …] } }.
  */
 function parseValues(where: string, raw: unknown) {
   if (!Array.isArray(raw)) throw new CatalogError(`${where}: values must be a list`);
   const keys: string[] = [];
-  const labels: Record<string, LocalizedText> = {};
   const renames: Record<string, string> = {};
   for (const entry of raw) {
     if (typeof entry === 'string' || typeof entry === 'number') {
@@ -214,23 +197,23 @@ function parseValues(where: string, raw: unknown) {
       continue;
     }
     const pairs = entry && typeof entry === 'object' ? Object.entries(entry as Record<string, unknown>) : [];
-    if (pairs.length !== 1) throw new CatalogError(`${where}: each value is a key or { key: label }`);
-    const [key, spec] = pairs[0]!;
+    const [key, spec] = pairs[0] ?? [];
+    const specKeys = spec && typeof spec === 'object' ? Object.keys(spec) : [];
+    if (pairs.length !== 1 || !key || specKeys.some((k) => k !== 'renamed_from')) {
+      throw new CatalogError(
+        `${where}: each value is a key or { key: { renamed_from: [...] } } (labels belong in types.properties)`,
+      );
+    }
     keys.push(key);
-    const isSpec = spec && typeof spec === 'object' && ('label' in spec || 'renamed_from' in spec);
-    const label = localizedText(`${where}.${key}`, isSpec ? (spec as { label?: unknown }).label : spec);
-    if (label !== undefined) labels[key] = label;
-    if (isSpec) {
-      for (const old of stringList(`${where}.${key}`, 'renamed_from', (spec as { renamed_from?: unknown }).renamed_from)) {
-        renames[old] = key;
-      }
+    for (const old of stringList(`${where}.${key}`, 'renamed_from', (spec as { renamed_from?: unknown }).renamed_from)) {
+      renames[old] = key;
     }
   }
   if (new Set(keys).size !== keys.length) throw new CatalogError(`${where}: duplicate enum value`);
   for (const old of Object.keys(renames)) {
     if (keys.includes(old)) throw new CatalogError(`${where}: renamed_from "${old}" is still a value`);
   }
-  return { keys, labels, renames };
+  return { keys, renames };
 }
 
 function checkField(typeName: string, key: string, f: FieldDef): FieldDef {
@@ -245,7 +228,6 @@ function checkField(typeName: string, key: string, f: FieldDef): FieldDef {
     }
   } else {
     delete f.values;
-    delete f.valueLabels;
     delete f.valueRenames;
   }
   if (f.suggestions !== undefined) {
@@ -282,10 +264,12 @@ function checkRenames(types: Map<string, ItemType>): void {
 
 export class Catalog {
   readonly types: Map<string, ItemType>;
+  readonly labels: CatalogLabels;
   private readonly validators = new Map<string, ValidateFunction>();
 
-  constructor(types: Map<string, ItemType>) {
+  constructor(types: Map<string, ItemType>, labels: CatalogLabels = new CatalogLabels(types)) {
     this.types = types;
+    this.labels = labels;
     const ajv = new Ajv({ allErrors: true, useDefaults: true, strict: true });
     addFormats(ajv, ['uri']);
     for (const t of types.values()) {
@@ -319,6 +303,27 @@ export class Catalog {
     return null;
   }
 
+  private readonly suggestionIndex = new Map<string, Map<string, string>>();
+
+  /** The suggestion key matching `text` (its key or a label in any language, case-insensitive). */
+  suggestionKey(typeName: string, key: string, text: string): string | undefined {
+    const id = `${typeName}\u0000${key}`;
+    let index = this.suggestionIndex.get(id);
+    if (!index) {
+      index = new Map();
+      const suggestions = this.get(typeName)?.fields.get(key)?.suggestions ?? [];
+      for (const sug of suggestions) index.set(sug.toLowerCase(), sug);
+      for (const sug of suggestions) {
+        for (const l of LOCALES) {
+          const label = this.labels.valueLabel(typeName, key, sug, l)?.toLowerCase();
+          if (label && !index.has(label)) index.set(label, sug);
+        }
+      }
+      this.suggestionIndex.set(id, index);
+    }
+    return index.get(text.trim().toLowerCase());
+  }
+
   /** Normalizes (e.g. "4k7" -> 4700) and validates item data. */
   validate(typeName: string, input: ItemData | null | undefined): ValidationResult {
     const t = this.get(typeName);
@@ -331,7 +336,9 @@ export class Catalog {
         errors.push(fieldError(key, 'field.unknown'));
         continue;
       }
-      const v = normalize(f, value);
+      let v = normalize(f, value);
+      // a suggestion typed as its key or as its label in any language is stored as the key
+      if (typeof v === 'string' && f.suggestions) v = this.suggestionKey(typeName, key, v) ?? v;
       if (v !== undefined) data[key] = v;
     }
     const validate = this.validators.get(typeName)!;
@@ -353,7 +360,7 @@ export class Catalog {
     const parts = template.split(/\s+/).map((chunk) => {
       let empty = false;
       const out = chunk.replace(/\{(\w+)\}/g, (_, key: string) => {
-        const s = displayValue(t?.fields.get(key), data?.[key], locale);
+        const s = this.displayValue(typeName, key, data?.[key], locale);
         if (s === '') empty = true;
         return s;
       });
@@ -364,12 +371,28 @@ export class Catalog {
 
   /** Type label in a language (falls back to the type name). */
   label(typeName: string, locale: Locale = DEFAULT_LOCALE): string {
-    return localize(this.get(typeName)?.label, locale) ?? typeName;
+    return this.labels.typeLabel(typeName, locale) ?? typeName;
   }
 
   /** Field label in a language (falls back to the key). */
   fieldLabel(typeName: string, key: string, locale: Locale = DEFAULT_LOCALE): string {
-    return localize(this.get(typeName)?.fields.get(key)?.label, locale) ?? key;
+    return this.labels.fieldLabel(typeName, key, locale) ?? key;
+  }
+
+  /** Enum value label in a language (falls back to the value). */
+  valueLabel(typeName: string, key: string, value: string, locale: Locale = DEFAULT_LOCALE): string {
+    return this.labels.valueLabel(typeName, key, value, locale) ?? value;
+  }
+
+  /** A value as shown in titles: SI with unit, enum value label, a true boolean as the field label. */
+  displayValue(typeName: string, key: string, v: unknown, locale: Locale = DEFAULT_LOCALE): string {
+    if (v === undefined || v === null || v === '') return '';
+    const f = this.get(typeName)?.fields.get(key);
+    if (!f) return String(v);
+    if (f.type === 'si') return formatSi(v, f.unit ?? '');
+    if (f.type === 'enum' || f.suggestions?.includes(String(v))) return this.valueLabel(typeName, key, String(v), locale);
+    if (f.type === 'boolean') return v ? this.fieldLabel(typeName, key, locale) : '';
+    return String(v);
   }
 
   /** Text for the full-text index: type names and all field values. */
@@ -390,9 +413,9 @@ export class Catalog {
         // a bare number matches any magnitude: 470 -> 470Ω, 470pF, 470nH
         words.push(bare.replace(/[^\d.]+$/, ''));
       } else if (f.type === 'boolean') {
-        if (v) words.push(...LOCALES.map((l) => localize(f.label, l) ?? key));
-      } else if (f.type === 'enum') {
-        words.push(String(v), ...LOCALES.map((l) => localize(f.valueLabels?.[String(v)], l)));
+        if (v) words.push(...LOCALES.map((l) => this.fieldLabel(typeName, key, l)));
+      } else if (f.type === 'enum' || f.suggestions?.includes(String(v))) {
+        words.push(String(v), ...LOCALES.map((l) => this.valueLabel(typeName, key, String(v), l)));
       } else if (f.type !== 'url') {
         words.push(String(v));
       }
@@ -411,14 +434,16 @@ export class Catalog {
       title: t.title,
       minStock: t.minStock,
       fields: [...t.fields].map(([key, f]) => {
-        const { renamedFrom: _renamed, valueRenames: _valueRenames, valueLabels, label, ...rest } = f;
+        const { renamedFrom: _renamed, valueRenames: _valueRenames, ...rest } = f;
         return {
           key,
           ...rest,
-          label: localize(label, locale),
-          valueLabels: f.values
-            ? Object.fromEntries(f.values.map((v) => [v, localize(valueLabels?.[v], locale) ?? v]))
-            : undefined,
+          label: this.fieldLabel(t.name, key, locale),
+          // enum values and suggestions are keys; the UI shows these labels
+          valueLabels:
+            f.values || f.suggestions
+              ? Object.fromEntries((f.values ?? f.suggestions)!.map((v) => [v, this.valueLabel(t.name, key, v, locale)]))
+              : undefined,
         };
       }),
     }));
@@ -520,14 +545,4 @@ function toFieldError(e: ErrorObject): FieldError {
     default:
       return fieldError(field, 'field.invalid');
   }
-}
-
-/** A value as shown in titles: SI with unit, enum key as its label, true booleans as the field label. */
-export function displayValue(f: FieldDef | undefined, v: unknown, locale: Locale = DEFAULT_LOCALE): string {
-  if (v === undefined || v === null || v === '') return '';
-  if (!f) return String(v);
-  if (f.type === 'si') return formatSi(v, f.unit ?? '');
-  if (f.type === 'enum') return localize(f.valueLabels?.[String(v)], locale) ?? String(v);
-  if (f.type === 'boolean') return v ? (localize(f.label, locale) ?? '✓') : '';
-  return String(v);
 }

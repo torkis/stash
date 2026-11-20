@@ -9,7 +9,8 @@ Design decisions: [SPEC.md](SPEC.md).
 ## Layout
 
 ```
-config/types.yaml        item type catalog (inheritance, fields, title templates)
+config/types.yaml        item type catalog (inheritance, fields, title templates), language-neutral
+config/types.properties  labels of types, fields and enum values per language
 packages/shared/         API types and i18n catalogs shared by server and web
 server/                  Node.js 26, Fastify, better-sqlite3 — TypeScript run directly
   migrations/            numbered SQL schema migrations (see its README)
@@ -67,12 +68,17 @@ UI and server texts live in `packages/shared/src/locales/<locale>.json`
 `key_one` / `key_other`). The API returns error codes plus a message in the
 request language: the user's setting (Account page), else `Accept-Language`,
 else `STASH_DEFAULT_LOCALE` (default `hu`). Item type and field labels and enum
-value labels are localized in `config/types.yaml`; stored titles and the search
-index use the default language, and search matches labels in every language.
+value labels are in `config/types.properties` (Java properties syntax:
+`[<type>.]<field>[.values.<value>][.<locale>]=text` for enum values and
+suggestions alike, a type prefix overrides
+the shared label for that type and its subtypes, a key without a locale applies
+to every language; see the file header). Stored titles and the search index use
+the default language, and search matches labels in every language.
 
 To add a language: add it to `LOCALES` in `packages/shared/src/i18n.ts`, copy
-a locale file and translate it (a test fails if keys differ), and add labels to
-`config/types.yaml` where wanted (missing ones fall back to the default language).
+a locale file and translate it (a test fails if keys differ), and add `.<locale>`
+labels to `config/types.properties` (`stash catalog check` lists missing ones;
+they fall back to the default language).
 
 ## Deployment
 
@@ -80,7 +86,7 @@ The image runs the server and serves the web client. `docker-compose.yml` is
 an example; adjust it to your environment.
 
 ```sh
-mkdir -p data config && cp config/types.yaml config/   # or bring your own catalog
+mkdir -p data config && cp config/types.yaml config/types.properties config/   # or bring your own catalog
 docker compose up -d --build
 docker compose exec stash stash user add <name> --admin
 ```
@@ -88,7 +94,7 @@ docker compose exec stash stash user add <name> --admin
 | | |
 |---|---|
 | Data | `/data/stash.db` (SQLite, WAL) — back this up; automatic snapshots go to `/data/backups/` |
-| Item types | `/config/types.yaml`, mounted read-only; the bundled catalog is used if missing |
+| Item types | `/config/types.yaml` and `/config/types.properties`, mounted read-only; the bundled catalog is used if missing |
 | `PUBLIC_URL` | base URL encoded in label QR codes (`<PUBLIC_URL>/<location number>`); empty: the browser's address |
 | `TRUST_PROXY` | IP/CIDR of a reverse proxy whose `X-Forwarded-*` headers are trusted |
 | `STASH_DEFAULT_LOCALE` | `hu` (default) or `en` |

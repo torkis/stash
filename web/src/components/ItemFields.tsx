@@ -84,8 +84,9 @@ export default function ItemFields({
                 />
                 {f.suggestions && (
                   <datalist id={`${id}-list`}>
+                    {/* labels in the UI language; the server stores a matching label as its key */}
                     {f.suggestions.map((x) => (
-                      <option key={x} value={x} />
+                      <option key={x} value={f.valueLabels?.[x] ?? x} />
                     ))}
                   </datalist>
                 )}
@@ -120,7 +121,10 @@ export function toFormValues(type: TypeInfo | undefined, data: ItemData): FormVa
   for (const f of type?.fields ?? []) {
     const v = data?.[f.key];
     if (v === undefined || v === null) continue;
-    out[f.key] = f.type === 'si' ? formatSi(v as number, f.unit) : f.type === 'boolean' ? Boolean(v) : String(v);
+    if (f.type === 'si') out[f.key] = formatSi(v as number, f.unit);
+    else if (f.type === 'boolean') out[f.key] = Boolean(v);
+    // suggestion keys are edited as their label
+    else out[f.key] = (f.suggestions && f.valueLabels?.[String(v)]) || String(v);
   }
   return out;
 }
@@ -162,6 +166,7 @@ export function displayField(f: FieldInfo, v: unknown): ReactNode {
   if (f.type === 'boolean') return i18n.t(v ? 'common.yes' : 'common.no');
   if (f.type === 'price') return fmtPrice(Number(v));
   if (f.type === 'enum') return f.valueLabels?.[String(v)] ?? String(v);
+  if (f.suggestions && f.valueLabels?.[String(v)]) return f.valueLabels[String(v)];
   if (f.type === 'url') {
     const url = String(v);
     return (

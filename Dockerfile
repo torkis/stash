@@ -38,11 +38,11 @@ COPY server/package.json server/package.json
 COPY server/src server/src
 COPY server/migrations server/migrations
 COPY --from=build /app/web/dist web/dist
-COPY config/types.yaml config/types.yaml
+COPY config/types.yaml config/types.properties config/
 RUN chmod +x server/src/cli.ts && ln -s /app/server/src/cli.ts /usr/local/bin/stash \
  && mkdir -p /data /config && chown node:node /data /config
 USER node
 VOLUME ["/data"]
 EXPOSE 3000
-# without a mounted /config/types.yaml the bundled catalog is used
+# without a mounted /config/types.yaml the bundled catalog (and its labels) is used
 CMD ["node", "server/src/main.ts"]

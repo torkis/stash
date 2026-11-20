@@ -56,11 +56,3 @@ export function createI18n(lng: Locale = DEFAULT_LOCALE, defaultNS: Namespace = 
 }
 
 export type { I18n, TFunction };
-
-/** A label given as plain text or per locale ({ hu: …, en: … }). */
-export type LocalizedText = string | Partial<Record<Locale, string>>;
-
-export function localize(text: LocalizedText | undefined, locale: Locale): string | undefined {
-  if (text === undefined || typeof text === 'string') return text;
-  return text[locale] ?? text[DEFAULT_LOCALE] ?? Object.values(text)[0];
-}

@@ -116,7 +116,12 @@ export function planEvolution(db: Db, catalog: Catalog): EvolutionPlan {
       for (const e of result.errors) problem(`${e.field ?? ''}: ${e.message} (value: ${JSON.stringify(data[e.field ?? ''])})`);
       continue;
     }
-    for (const key of Object.keys(result.data)) if (!(key in data)) notes.push(`field ${key} set to its default`);
+    for (const key of Object.keys(result.data)) {
+      if (!(key in data)) notes.push(`field ${key} set to its default`);
+      else if (JSON.stringify(data[key]) !== JSON.stringify(result.data[key])) {
+        notes.push(`${key}: ${JSON.stringify(data[key])} -> ${JSON.stringify(result.data[key])}`);
+      }
+    }
 
     if (typeName !== row.type || canonical(result.data) !== canonical(original)) {
       plan.items.push({ id: row.id, title: row.title, fromType: row.type, toType: typeName, data: result.data, notes });
