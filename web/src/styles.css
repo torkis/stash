@@ -994,3 +994,29 @@ button.section-toggle {
   gap: 0.6rem;
   letter-spacing: -0.02em;
 }
+.token-created {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border-radius: 8px;
+  background: var(--accent-soft);
+}
+.token-created code {
+  display: block;
+  padding: 0.5rem;
+  border-radius: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.token-new {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.pill.warn {
+  color: var(--warn);
+  border-color: var(--warn);
+}

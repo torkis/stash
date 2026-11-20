@@ -11,6 +11,7 @@ Design decisions: [SPEC.md](SPEC.md).
 ```
 config/types.yaml        item type catalog (inheritance, fields, title templates), language-neutral
 config/types.properties  labels of types, fields and enum values per language
+config/bom.yaml          BOM import: footprint names -> packages, connectors booked by hand
 packages/shared/         API types and i18n catalogs shared by server and web
 server/                  Node.js 26, Fastify, better-sqlite3 — TypeScript run directly
   migrations/            numbered SQL schema migrations (see its README)
@@ -19,6 +20,8 @@ server/                  Node.js 26, Fastify, better-sqlite3 — TypeScript run 
   src/catalog/           types.yaml loading, validation, titles, search text, evolution
   src/domain/            locations, items, stock & events, users, visibility
   src/transfer/          CSV import/export
+  src/bom/               BOM import: parsing (Altium, KiCad, Eagle), footprints, matching, plans
+  src/mcp/               MCP endpoint (tools for an AI assistant)
   src/routes/            HTTP routes with TypeBox request schemas
   src/messages.ts        server texts by code, rendered in the request's language
   test/                  node:test suites
@@ -86,7 +89,7 @@ The image runs the server and serves the web client. `docker-compose.yml` is
 an example; adjust it to your environment.
 
 ```sh
-mkdir -p data config && cp config/types.yaml config/types.properties config/   # or bring your own catalog
+mkdir -p data config && cp config/types.yaml config/types.properties config/bom.yaml config/   # or bring your own
 docker compose up -d --build
 docker compose exec stash stash user add <name> --admin
 ```
@@ -95,6 +98,7 @@ docker compose exec stash stash user add <name> --admin
 |---|---|
 | Data | `/data/stash.db` (SQLite, WAL) — back this up; automatic snapshots go to `/data/backups/` |
 | Item types | `/config/types.yaml` and `/config/types.properties`, mounted read-only; the bundled catalog is used if missing |
+| BOM import | `/config/bom.yaml` next to `types.yaml` (re-read for every BOM); the bundled one if missing |
 | `PUBLIC_URL` | base URL encoded in label QR codes (`<PUBLIC_URL>/<location number>`); empty: the browser's address |
 | `TRUST_PROXY` | IP/CIDR of a reverse proxy whose `X-Forwarded-*` headers are trusted |
 | `STASH_DEFAULT_LOCALE` | `hu` (default) or `en` |
@@ -153,10 +157,41 @@ row, with reasons), then **Import**; invalid rows are skipped.
 Re-importing an export changes nothing, so editing an export is the easiest
 way (LibreOffice/Excel; `;` separators work too).
 
+## BOM import and the MCP endpoint
+
+A board's BOM becomes one stock event. The server parses the export (Altium,
+KiCad, Eagle; CSV or tab separated), reads packages from footprint names
+(IPC-7351 names such as `RESC2012X60N` → 0805, `SOT95P230X110-3N` → SOT-23,
+KiCad and Eagle names, plus `config/bom.yaml`) and matches every line:
+
+- the **comment/value** column is the exact part and decides; package,
+  designator kind (R, C, Q…) and LibRef tokens (50V, X7R, 1%) only add or
+  subtract — LibRef may name a near-equivalent part;
+- only an exact value or part number with nothing against it is taken
+  automatically; near misses (MOC3041 for MOC3041M) are offered;
+- connectors made from stock pieces (pin header strips, stackable terminal
+  blocks — `manual` in `bom.yaml`) are not booked but listed with their pin
+  count and pitch, to be booked by hand into the same event;
+- decisions are remembered per comment + footprint for the next BOM.
+
+A plan for N boards shows what is taken and what is short and writes nothing;
+booking needs the plan id and fails without changes if the stock no longer
+covers it.
+
+The steps are made for an AI assistant: `/api/mcp` is an MCP server
+(Streamable HTTP) with tools to search the stock, analyze a BOM, plan and book
+it, and change stock. Create an API token under ⚙ → **API tokens** (allow
+changes for booking), then in Claude Code:
+
+```sh
+claude mcp add --transport http stash https://stash.example.com/api/mcp --header "Authorization: Bearer <token>"
+```
+
 ## API overview
 
-Every endpoint except login requires a session cookie; results are filtered by
-the user's visibility. Errors are `{ error: { code, message, params }, fieldErrors? }`.
+Every endpoint except login requires a session cookie or an API token
+(`Authorization: Bearer <token>`; read-only tokens may only GET); results are
+filtered by the user's visibility. Errors are `{ error: { code, message, params }, fieldErrors? }`.
 
 | | |
 |---|---|
@@ -175,8 +210,11 @@ the user's visibility. Errors are `{ error: { code, message, params }, fieldErro
 | `GET /api/export/items.csv?q=&type=&low=` · `GET /api/export/locations.csv` | CSV export |
 | `POST /api/import/items` · `/api/import/locations` `{csv, dryRun, createLocations, event}` | CSV import (`dryRun: true` = preview) |
 | `GET/POST /api/users` · `PATCH/DELETE /api/users/:id` | accounts (admin) |
+| `GET/POST /api/tokens` · `DELETE /api/tokens/:id` | the user's API tokens (browser session only) |
+| `POST /api/bom/analyze` `{text}` · `/api/bom/plan` `{name, boards, lines}` · `/api/bom/commit` `{planId}` | BOM import |
+| `POST /api/mcp` | MCP endpoint (Streamable HTTP, stateless) |
 
 ## Roadmap
 
-- BOM import (Altium CSV) as an event
-- visual polish
+- a BOM import page in the web UI (the API and the MCP tools exist)
+- XLSX BOMs

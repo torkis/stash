@@ -190,9 +190,16 @@ language's labels.
     up front. One event shows the net change per item and its movements.
     Its creator or an admin may rename or delete it; deleting keeps the
     movements, without the event.
-  - **Later: BOM import.** An Altium BOM (CSV) creates an event; lines are
-    matched to items by MPN or value+package, corrected by hand, then all
-    takes are recorded at once.
+  - **BOM import.** A PCB BOM (Altium; KiCad and Eagle profiles too) becomes
+    one event. The comment/value column is the exact part and decides;
+    package (read from the footprint name), designator kind and LibRef tokens
+    only adjust the score — LibRef may name a near-equivalent part. Only an
+    exact value or part number with nothing against it is matched
+    automatically. Connectors cut or stacked from stock pieces are listed for
+    booking by hand. Decisions are remembered (`bom_match`: comment + footprint
+    -> item / manual / skip). A plan for N boards writes nothing; booking needs
+    its id. Made for an AI assistant through the MCP endpoint (`/api/mcp`,
+    API tokens); see the README.
 - **Low stock:** items with `quantity < min_stock`; doubles as a shopping list.
 - Items are not deleted when they run out; deleting one by hand also deletes
   its history.
@@ -250,6 +257,8 @@ location_access(location_id, user_id, granted_by, created_at)   -- PK (location_
 item(id, type, location_id, title, data JSON, quantity, min_stock, created_by, created_at, updated_at)
 stock_event(id, name UNIQUE NOCASE, note, created_by, created_at)
 stock_movement(id, item_id, delta, reason, from_location_id, to_location_id, note, user_id, event_id, created_at)
+api_token(id, user_id, name, token_hash UNIQUE, prefix, can_write, created_at, last_used_at)
+bom_match(key PK = comment|footprint, action item|manual|skip, item_id, updated_by, updated_at)
 item_fts (FTS5: title, body = type names + field values; SI values in several forms: 470, 4.7k, 4k7, 4.7kΩ, 4700u)
 ```
 

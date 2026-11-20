@@ -1,0 +1,24 @@
+# BOM import settings.
+#
+# Patterns are globs (* any text, ? one character), case-insensitive, matched
+# against the footprint name (a KiCad "Library:" prefix is removed first).
+#
+# Built-in rules already read IPC-7351 names (Altium and many libraries):
+#   RESC2012X60N, CAPC2012X135N -> 0805    CAPT3528X210N -> tantalum_b
+#   SOT95P230X110-3N -> SOT-23              SOIC127P600X175-8N -> SO-8
+#   DIP762W51P254L851H508Q6N -> DIP-6       DIOM5226X230N -> SMA
+# and the common KiCad / Eagle names (R_0805_2012Metric, C0603, SOT-23, TO-220…).
+# Edit a copy next to your types.yaml; it is re-read for every BOM.
+
+# Footprints the rules don't know: footprint pattern -> package as in the stock.
+packages:
+  # "LED_KINGBRIGHT_KPH-1608*": "0603"
+  # "BT136S*": DPAK
+
+# Connectors made from stock pieces (pin headers cut from strips, stackable
+# terminal blocks): not booked automatically, listed as a reminder instead.
+manual:
+  - 'HDR*'
+  - 'PinHeader*'
+  - 'PinSocket*'
+  - 'TerminalBlock*'

@@ -15,12 +15,19 @@
       "usernameTaken": "már van ilyen felhasználó",
       "passwordsDiffer": "a két jelszó nem egyezik",
       "adminOnly": "csak adminnak",
-      "invalidLocale": "nem támogatott nyelv: {{locale}}"
+      "invalidLocale": "nem támogatott nyelv: {{locale}}",
+      "badToken": "érvénytelen vagy visszavont API-token",
+      "readOnlyToken": "ez az API-token csak olvasásra jogosít",
+      "sessionOnly": "ez csak böngészőből, bejelentkezve érhető el"
     },
     "user": {
       "notFound": "nincs ilyen felhasználó",
       "cannotDemoteSelf": "saját magad admin jogát nem veheted el",
       "cannotDeleteSelf": "saját magadat nem törölheted"
+    },
+    "token": {
+      "nameRequired": "a token neve kötelező",
+      "notFound": "nincs ilyen token"
     },
     "location": {
       "notFound": "nincs ilyen hely",
@@ -45,6 +52,18 @@
       "nameRequired": "az esemény neve kötelező",
       "nameTaken": "már van ilyen nevű esemény: {{name}}",
       "forbidden": "az eseményt csak a létrehozója vagy admin módosíthatja"
+    },
+    "bom": {
+      "unknownFormat": "ismeretlen BOM-formátum: nem találok jelölő (Designator/Reference/Part) és érték (Comment/Value) oszlopot",
+      "boardsInvalid": "a panelszám 1 és 10000 között legyen",
+      "quantityInvalid": "érvénytelen darabszám: {{designators}}",
+      "planNotFound": "a terv nem található vagy lejárt, készíts újat",
+      "manualTitle": "Kézzel könyvelendő:",
+      "manualLine": "- {{designators}} {{comment}}: {{shape}} ({{footprint}}), összesen {{count}} db",
+      "pins": "{{count}} pólus",
+      "pins_one": "{{count}} pólus",
+      "pins_other": "{{count}} pólus",
+      "notEnoughStock": "nincs elég készlet (van/kell): {{items}}"
     },
     "field": {
       "unknown": "ismeretlen mező",
@@ -302,6 +321,26 @@
       "currentPassword": "Jelenlegi jelszó",
       "newPassword": "Új jelszó (min. {{min}} karakter)",
       "submit": "Módosítás"
+    },
+    "tokens": {
+      "title": "API-tokenek",
+      "intro": "Programok és az MCP-kapcsolat (Claude) ezzel lépnek be a nevedben, a te jogaiddal. Csak olvasásra vagy módosításra is szólhat; bármikor visszavonható.",
+      "name": "Név",
+      "namePlaceholder": "pl. Claude MCP",
+      "allowWrite": "Módosíthat is (készletmozgás, esemény…)",
+      "create": "Token létrehozása",
+      "createdOnce": "Az új token – csak most látod, másold ki és tedd biztonságos helyre:",
+      "copy": "Másolás",
+      "copied": "Kimásolva",
+      "done": "Kész",
+      "read": "olvasás",
+      "write": "írás",
+      "createdAt": "létrehozva {{date}}",
+      "lastUsed": "utoljára {{date}}",
+      "neverUsed": "még nem használták",
+      "revoke": "Visszavonás",
+      "revokeTitle": "Token visszavonása",
+      "revokeMessage": "Ami ezt a tokent használja, többé nem éri el a stash-t."
     },
     "labels": {
       "title": "Címkék",

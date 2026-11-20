@@ -38,7 +38,7 @@ COPY server/package.json server/package.json
 COPY server/src server/src
 COPY server/migrations server/migrations
 COPY --from=build /app/web/dist web/dist
-COPY config/types.yaml config/types.properties config/
+COPY config/types.yaml config/types.properties config/bom.yaml config/
 RUN chmod +x server/src/cli.ts && ln -s /app/server/src/cli.ts /usr/local/bin/stash \
  && mkdir -p /data /config && chown node:node /data /config
 USER node

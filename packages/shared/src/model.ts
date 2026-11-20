@@ -157,6 +157,111 @@ export interface StockEventDetail {
   movements: Movement[];
 }
 
+/** One line of a BOM, whatever tool exported it. */
+export interface BomLine {
+  /** Row in the file (1-based), for messages. */
+  row: number;
+  designators: string[];
+  /** Per board. */
+  quantity: number;
+  /** The part as on the schematic (Altium Comment, KiCad/Eagle Value): trusted. */
+  comment: string;
+  footprint: string;
+  description: string | null;
+  /** Library reference: only a hint, may be a near-equivalent part. */
+  libref: string | null;
+  mpn: string | null;
+  manufacturer: string | null;
+  /** Not placed. */
+  dnp: boolean;
+}
+
+/** What a BOM line consumes: a stock item, nothing tracked ("skip"), or booked by hand. */
+export type BomAction = 'item' | 'manual' | 'skip';
+
+export interface BomCandidate {
+  item: ItemWithLocation;
+  /** Higher is better; about 0.8 and above with an exact value is a confident match. */
+  score: number;
+  /** Why it matched: "value", "package", "remembered"… */
+  reasons: string[];
+}
+
+export interface BomMatchLine extends BomLine {
+  /** Stable identity of the line (comment + footprint) for remembered decisions. */
+  key: string;
+  /** Package read from the footprint, if known. */
+  package: string | null;
+  /** Suggested decision; null: undecided, pick from the candidates. */
+  action: BomAction | null;
+  itemId: number | null;
+  /** remembered: decided earlier; auto: one clear match; rule: manual connector or DNP. */
+  source: 'remembered' | 'auto' | 'rule' | null;
+  candidates: BomCandidate[];
+  /** For connectors booked by hand. */
+  pins: number | null;
+  pitch: number | null;
+}
+
+export interface BomAnalysis {
+  profile: string;
+  lines: BomMatchLine[];
+}
+
+/** A decided line sent for planning. */
+export interface BomPlanLine {
+  key: string;
+  designators: string[];
+  comment: string;
+  footprint: string;
+  quantity: number;
+  action: BomAction;
+  itemId?: number | null;
+  pins?: number | null;
+  pitch?: number | null;
+  /** Not placed: skipped, and not remembered. */
+  dnp?: boolean;
+}
+
+export interface BomPlan {
+  id: string;
+  name: string;
+  boards: number;
+  takes: Array<{
+    itemId: number;
+    title: string;
+    location: string;
+    need: number;
+    available: number;
+    short: number;
+    designators: string[];
+  }>;
+  manual: Array<{
+    designators: string[];
+    comment: string;
+    footprint: string;
+    pins: number | null;
+    pitch: number | null;
+    perBoard: number;
+  }>;
+  skipped: Array<{ designators: string[]; comment: string }>;
+  /** Every take is covered by the stock. */
+  ok: boolean;
+  expiresAt: string;
+}
+
+/** An API token as listed; the secret itself is shown only once, at creation. */
+export interface ApiToken {
+  id: number;
+  name: string;
+  /** The token's first characters, to recognise it. */
+  prefix: string;
+  /** May change data (else read only). */
+  write: boolean;
+  createdAt: string;
+  lastUsedAt: string | null;
+}
+
 /** Home page summary of what the user can see. */
 export interface Overview {
   items: number;

@@ -9,10 +9,20 @@ import { createStock } from './domain/stock.ts';
 import type { Actor, Overview } from '@stash/shared/model';
 import { visibleFilter, visibleLocationIds } from './domain/access.ts';
 import { createTransfer } from './transfer/transfer.ts';
+import { createBom } from './bom/bom.ts';
+import { loadBomConfig } from './bom/footprint.ts';
+import { fileURLToPath } from 'node:url';
+
+/** The bundled BOM settings (footprints -> packages, connectors booked by hand). */
+export const BUNDLED_BOM_CONFIG = fileURLToPath(new URL('../../config/bom.yaml', import.meta.url));
 
 export type Services = ReturnType<typeof createServices>;
 
-export function createServices(db: Db, catalog: Catalog) {
+export function createServices(
+  db: Db,
+  catalog: Catalog,
+  { bomConfigPath = BUNDLED_BOM_CONFIG }: { bomConfigPath?: string } = {},
+) {
   // items and locations reference each other; the thunk breaks the cycle
   let locationsRef: Locations | null = null;
   const items = createItems(db, catalog, () => locationsRef!);
@@ -52,6 +62,9 @@ export function createServices(db: Db, catalog: Catalog) {
     };
   }
 
+  // re-read on every analysis, so edits apply without a restart
+  const bom = createBom(db, catalog, items, stock, () => loadBomConfig(bomConfigPath));
+
   const transfer = createTransfer(db, catalog, { items, locations, stock, updateLocation });
-  return { db, catalog, items, locations, stock, transfer, updateLocation, overview };
+  return { db, catalog, items, locations, stock, transfer, bom, updateLocation, overview };
 }

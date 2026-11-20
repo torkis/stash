@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { LOCALES, LOCALE_NAMES, isLocale } from '@stash/shared/i18n';
 import { api } from '../api.ts';
 import { useSession } from '../session.ts';
+import ApiTokens from '../components/ApiTokens.tsx';
 
 const MIN_PASSWORD = 8;
 
@@ -80,6 +81,8 @@ export default function Account({ onLogout }: { onLogout: () => void }) {
         {msg && <div className="error">{msg}</div>}
         <button className="primary">{t('account.submit')}</button>
       </form>
+
+      <ApiTokens />
     </div>
   );
 }

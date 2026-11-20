@@ -11,6 +11,7 @@ import { DEFAULT_LOCALE, negotiateLocale, type Locale } from '@stash/shared/i18n
 import { AppError } from './errors.ts';
 import { message, type Params } from './messages.ts';
 import { sessionUser, SESSION_COOKIE } from './domain/users.ts';
+import { tokenUser } from './domain/tokens.ts';
 import type { Services } from './services.ts';
 import type { Config } from './config.ts';
 import { authRoutes } from './routes/auth.ts';
@@ -20,6 +21,9 @@ import { locationRoutes } from './routes/locations.ts';
 import { itemRoutes } from './routes/items.ts';
 import { eventRoutes } from './routes/events.ts';
 import { overviewRoutes } from './routes/overview.ts';
+import { tokenRoutes } from './routes/tokens.ts';
+import { bomRoutes } from './routes/bom.ts';
+import { mcpRoutes } from './routes/mcp.ts';
 import { transferRoutes } from './routes/transfer.ts';
 
 declare module 'fastify' {
@@ -28,6 +32,10 @@ declare module 'fastify' {
     user: Actor;
     /** Response language: the user's preference, else Accept-Language, else the default. */
     locale: Locale;
+    /** Authenticated with an API token (not the browser session). */
+    viaToken?: boolean;
+    /** false for a read-only API token. */
+    canWrite?: boolean;
   }
 }
 
@@ -75,7 +83,18 @@ export function buildApp(services: Services, config: AppConfig = {}): App {
   app.addHook('preHandler', async (req, reply) => {
     const path = req.url.split('?')[0]!;
     if (!path.startsWith('/api/') || PUBLIC_ROUTES.has(path)) return;
-    const user = sessionUser(services.db, req.cookies[SESSION_COOKIE]);
+    const bearer = /^Bearer\s+(\S+)$/i.exec(req.headers.authorization ?? '')?.[1];
+    let user = bearer ? null : sessionUser(services.db, req.cookies[SESSION_COOKIE]);
+    if (bearer) {
+      const t = tokenUser(services.db, bearer);
+      if (!t) return reply.code(401).send(errorBody(req.locale, 'auth.badToken'));
+      // the MCP endpoint is always POST; its tools check write access themselves
+      if (!t.write && req.method !== 'GET' && req.method !== 'HEAD' && path !== '/api/mcp')
+        return reply.code(403).send(errorBody(t.user.locale ?? req.locale, 'auth.readOnlyToken'));
+      user = t.user;
+      req.viaToken = true;
+      req.canWrite = t.write;
+    }
     if (!user) return reply.code(401).send(errorBody(req.locale, 'auth.notLoggedIn'));
     req.locale = user.locale ?? req.locale;
     req.user = { ...user, lang: req.locale };
@@ -91,6 +110,9 @@ export function buildApp(services: Services, config: AppConfig = {}): App {
       itemRoutes(api as App, ctx);
       eventRoutes(api as App, ctx);
       overviewRoutes(api as App, ctx);
+      tokenRoutes(api as App, ctx);
+      bomRoutes(api as App, ctx);
+      mcpRoutes(api as App, ctx);
       transferRoutes(api as App, ctx);
       api.all('/*', async (req, reply) => reply.code(404).send(errorBody(req.locale, 'common.notFound')));
     },

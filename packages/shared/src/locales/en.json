@@ -15,12 +15,19 @@
       "usernameTaken": "this username is taken",
       "passwordsDiffer": "the passwords do not match",
       "adminOnly": "admins only",
-      "invalidLocale": "unsupported language: {{locale}}"
+      "invalidLocale": "unsupported language: {{locale}}",
+      "badToken": "invalid or revoked API token",
+      "readOnlyToken": "this API token is read only",
+      "sessionOnly": "only available from the browser, logged in"
     },
     "user": {
       "notFound": "no such user",
       "cannotDemoteSelf": "you cannot remove your own admin role",
       "cannotDeleteSelf": "you cannot delete yourself"
+    },
+    "token": {
+      "nameRequired": "the token name is required",
+      "notFound": "no such token"
     },
     "location": {
       "notFound": "no such location",
@@ -45,6 +52,18 @@
       "nameRequired": "the event name is required",
       "nameTaken": "an event with this name already exists: {{name}}",
       "forbidden": "only the event's creator or an admin may change it"
+    },
+    "bom": {
+      "unknownFormat": "unknown BOM format: no designator (Designator/Reference/Part) and value (Comment/Value) columns",
+      "boardsInvalid": "the number of boards must be between 1 and 10000",
+      "quantityInvalid": "invalid quantity: {{designators}}",
+      "planNotFound": "the plan was not found or has expired, make a new one",
+      "manualTitle": "To book by hand:",
+      "manualLine": "- {{designators}} {{comment}}: {{shape}} ({{footprint}}), {{count}} in total",
+      "pins": "{{count}} pins",
+      "pins_one": "{{count}} pin",
+      "pins_other": "{{count}} pins",
+      "notEnoughStock": "not enough stock (have/need): {{items}}"
     },
     "field": {
       "unknown": "unknown field",
@@ -302,6 +321,26 @@
       "currentPassword": "Current password",
       "newPassword": "New password (min. {{min}} characters)",
       "submit": "Change"
+    },
+    "tokens": {
+      "title": "API tokens",
+      "intro": "Programs and the MCP connection (Claude) sign in with these as you, with your rights. A token can be read only or allowed to change data; revoke it any time.",
+      "name": "Name",
+      "namePlaceholder": "e.g. Claude MCP",
+      "allowWrite": "May change data (stock, events…)",
+      "create": "Create token",
+      "createdOnce": "Your new token – shown only now; copy it and keep it safe:",
+      "copy": "Copy",
+      "copied": "Copied",
+      "done": "Done",
+      "read": "read",
+      "write": "write",
+      "createdAt": "created {{date}}",
+      "lastUsed": "last used {{date}}",
+      "neverUsed": "never used",
+      "revoke": "Revoke",
+      "revokeTitle": "Revoke token",
+      "revokeMessage": "Whatever uses this token can no longer reach stash."
     },
     "labels": {
       "title": "Labels",

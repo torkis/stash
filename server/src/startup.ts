@@ -5,7 +5,9 @@ import { openDatabase, type Db } from './db/database.ts';
 import { backupDatabase } from './db/migrations.ts';
 import { loadCatalog, type Catalog } from './catalog/catalog.ts';
 import { applyEvolution, describePlan, planEvolution } from './catalog/evolution.ts';
-import { createServices, type Services } from './services.ts';
+import { existsSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { BUNDLED_BOM_CONFIG, createServices, type Services } from './services.ts';
 import type { Config } from './config.ts';
 
 export class StartupError extends Error {}
@@ -23,7 +25,9 @@ export function start(config: Pick<Config, 'dbPath' | 'typesPath'>, log: Startup
     if (migration.backup) log.info(`backup before migration: ${migration.backup}`);
   }
   evolveCatalog(db, catalog, config.dbPath, log);
-  const services = createServices(db, catalog);
+  // bom.yaml next to the catalog in use, else the bundled one
+  const own = join(dirname(config.typesPath), 'bom.yaml');
+  const services = createServices(db, catalog, { bomConfigPath: existsSync(own) ? own : BUNDLED_BOM_CONFIG });
   services.items.refreshTitles();
   return services;
 }

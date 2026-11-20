@@ -232,6 +232,43 @@ test('locations, access, items, stock, search, events', async () => {
   assert.equal((await req('admin', 'DELETE', `/api/locations/${box.id}`)).body.error.code, 'location.hasChildren');
 });
 
+test('API tokens: bearer auth, read-only tokens, managed only from the browser', async () => {
+  const bearer = async (token: string, method: 'GET' | 'POST', url: string, body?: object) => {
+    const res = await app.inject({ method, url, payload: body, headers: { authorization: `Bearer ${token}` } });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return { status: res.statusCode, body: (res.body ? res.json() : null) as any };
+  };
+  const read = await req('anna', 'POST', '/api/tokens', { name: 'olvasó' });
+  const write = await req('anna', 'POST', '/api/tokens', { name: 'MCP', write: true });
+  assert.match(read.body.token, /^stash_/);
+  assert.equal(read.body.write, false);
+  assert.equal(write.body.write, true);
+  assert.equal((await req('anna', 'POST', '/api/tokens', { name: ' ' })).body.error.code, 'token.nameRequired');
+
+  // listed without the secret, only to its owner
+  const list = (await req('anna', 'GET', '/api/tokens')).body as Array<Record<string, unknown>>;
+  assert.equal(list.length, 2);
+  assert.ok(list.every((t) => !('token' in t) && String(t.prefix).startsWith('stash_')));
+  assert.equal((await req('admin', 'GET', '/api/tokens')).body.length, 0);
+  assert.equal((await req('admin', 'DELETE', `/api/tokens/${read.body.id}`)).status, 404);
+
+  // the token acts as its user
+  const me = await bearer(read.body.token, 'GET', '/api/auth/me');
+  assert.equal(me.body.username, 'anna');
+  assert.equal((await bearer(read.body.token, 'GET', '/api/overview')).status, 200);
+  assert.equal((await bearer(read.body.token, 'POST', '/api/events', { name: 'x' })).body.error.code, 'auth.readOnlyToken');
+  const ev = await bearer(write.body.token, 'POST', '/api/events', { name: 'Tokennel' });
+  assert.equal(ev.status, 200);
+  assert.equal((await bearer(write.body.token, 'GET', '/api/tokens')).body.error.code, 'auth.sessionOnly');
+  assert.equal((await bearer('stash_nope', 'GET', '/api/auth/me')).body.error.code, 'auth.badToken');
+  assert.ok((await req('anna', 'GET', '/api/tokens')).body.some((t: { lastUsedAt: string | null }) => t.lastUsedAt));
+
+  // revoked tokens stop working
+  assert.equal((await req('anna', 'DELETE', `/api/tokens/${read.body.id}`)).status, 200);
+  assert.equal((await bearer(read.body.token, 'GET', '/api/auth/me')).status, 401);
+  await req('anna', 'DELETE', `/api/events/${ev.body.id}`);
+});
+
 test('ftsQuery', () => {
   assert.equal(ftsQuery('  '), null);
   assert.equal(ftsQuery('4k7 ellen'), '"4k7" "ellen"*');
