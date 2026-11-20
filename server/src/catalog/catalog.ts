@@ -36,6 +36,10 @@ export const FIELD_TYPES = [
   'url',
 ] as const satisfies readonly FieldType[];
 
+/** Field types that may have a suggestion list. Text suggestions are keys with labels. */
+const SUGGESTIBLE = new Set<FieldType>(['string', 'text', 'number', 'integer']);
+const isText = (f: FieldDef) => f.type === 'string' || f.type === 'text';
+
 const FIELD_KEYS = ['type', 'required', 'default', 'unit', 'min', 'max', 'values', 'suggestions', 'renamed_from'];
 const TYPE_KEYS = ['parent', 'abstract', 'fields', 'title', 'min_stock', 'renamed_from', 'removed_fields'];
 
@@ -231,13 +235,18 @@ function checkField(typeName: string, key: string, f: FieldDef): FieldDef {
     delete f.valueRenames;
   }
   if (f.suggestions !== undefined) {
-    if (f.type !== 'string' && f.type !== 'text') {
+    if (!SUGGESTIBLE.has(f.type)) {
       // after an inherited type change (e.g. to enum) suggestions no longer apply
       delete f.suggestions;
     } else if (!Array.isArray(f.suggestions)) {
       throw new CatalogError(`${where}: suggestions must be a list`);
     } else {
       f.suggestions = f.suggestions.map(String);
+      if (f.type !== 'string' && f.type !== 'text') {
+        // numeric suggestions (e.g. connector pitch) are plain numbers, no labels
+        const bad = f.suggestions.filter((x) => Number.isNaN(Number(x)));
+        if (bad.length) throw new CatalogError(`${where}: suggestions of a ${f.type} field must be numbers: ${bad.join(', ')}`);
+      }
     }
   }
   for (const k of Object.keys(f) as Array<keyof FieldDef>) if (f[k] === undefined) delete f[k];
@@ -390,7 +399,8 @@ export class Catalog {
     const f = this.get(typeName)?.fields.get(key);
     if (!f) return String(v);
     if (f.type === 'si') return formatSi(v, f.unit ?? '');
-    if (f.type === 'enum' || f.suggestions?.includes(String(v))) return this.valueLabel(typeName, key, String(v), locale);
+    if (f.type === 'enum' || (isText(f) && f.suggestions?.includes(String(v))))
+      return this.valueLabel(typeName, key, String(v), locale);
     if (f.type === 'boolean') return v ? this.fieldLabel(typeName, key, locale) : '';
     return String(v);
   }
@@ -414,7 +424,7 @@ export class Catalog {
         words.push(bare.replace(/[^\d.]+$/, ''));
       } else if (f.type === 'boolean') {
         if (v) words.push(...LOCALES.map((l) => this.fieldLabel(typeName, key, l)));
-      } else if (f.type === 'enum' || f.suggestions?.includes(String(v))) {
+      } else if (f.type === 'enum' || (isText(f) && f.suggestions?.includes(String(v)))) {
         words.push(String(v), ...LOCALES.map((l) => this.valueLabel(typeName, key, String(v), l)));
       } else if (f.type !== 'url') {
         words.push(String(v));

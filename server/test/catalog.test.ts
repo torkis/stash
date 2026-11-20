@@ -76,3 +76,15 @@ test('invalid definitions are rejected', () => {
   ];
   for (const doc of bad) assert.throws(() => createCatalog(doc), CatalogError, JSON.stringify(doc));
 });
+
+test('numeric suggestions: plain numbers, any number allowed', () => {
+  const f = catalog.get('Connector')!.fields.get('pitch')!;
+  assert.ok(f.suggestions!.includes('2.54') && f.suggestions!.includes('5.08'));
+  const r = catalog.validate('Connector', { name: 'x', pitch: '2,54' });
+  assert.ok(r.ok && r.data.pitch === 2.54);
+  assert.ok(catalog.validate('Connector', { name: 'x', pitch: '6.35' }).ok);
+  assert.throws(
+    () => createCatalog({ types: { A: { fields: { p: { type: 'number', suggestions: ['abc'] } } } } }),
+    /must be numbers/,
+  );
+});

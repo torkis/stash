@@ -8,7 +8,8 @@
 #
 # Field properties: required, default, unit, min, max, values (enum),
 #   suggestions (string: suggestion keys, labelled like enum values; free text
-#   still allowed, and a typed label in any language is stored as its key),
+#   still allowed, and a typed label in any language is stored as its key;
+#   number/integer: plain suggested numbers, any number allowed),
 #   renamed_from (list of old keys)
 # Type keys: parent, abstract, fields, title, min_stock,
 #   renamed_from (list of old type names), removed_fields (list of dropped keys)
@@ -37,7 +38,7 @@ types:
       mpn:          { type: string }
       datasheet:    { type: url }
       package:      { type: string }
-      supplier:     { type: string, suggestions: [Mouser, Digi-Key, Farnell, TME, LCSC, AliExpress] }
+      supplier:     { type: string, suggestions: [Lomex, Mouser, Digi-Key, Farnell, TME, LCSC, AliExpress] }
 
   Resistor:
     parent: ElectronicPart
@@ -76,13 +77,16 @@ types:
   THT Capacitor:
     parent: Capacitor
     fields:
-      package: { type: string, suggestions: [radial, axial, pitch_2.54mm, pitch_5mm] }
+      package: { type: string, suggestions: [radial, axial, snap_in] }
+      pitch:   { type: number, unit: mm, suggestions: [1.5, 2, 2.5, 3.5, 5, 7.5, 10, 15, 20, 22.5, 27.5, 37.5] }
+    title: "{value} {voltage} {dielectric} {package} RM{pitch}"
 
   Inductor:
     parent: ElectronicPart
     fields:
       value:   { type: si, unit: H, required: true }
       current: { type: si, unit: A }
+      package: { type: string, suggestions: [radial, axial, "0402", "0603", "0805", "1206", "1210", "1812", "2220"] }
     title: "{value} {package}"
 
   Ferrite Bead:
@@ -97,7 +101,7 @@ types:
     fields:
       value:   { type: string, required: true }
       kind: { type: enum, values: [rectifier, schottky, zener, tvs, switching, diac] }
-      package: { type: string, suggestions: [DO-35, DO-41, DO-201, SOD-123, SOD-323, MiniMELF, SMA, SMB, TO-220] }
+      package: { type: string, suggestions: [DO-35, DO-41, DO-15, DO-201, MiniMELF, SOD-123, SOD-323, SOD-523, SMA, SMB, SMC, SMAF, SOT-23, SOT-323, TO-220, TO-247, DPAK, D2PAK] }
     title: "{value} {kind} {package}"
 
   Transistor:
@@ -111,39 +115,40 @@ types:
   SMD Transistor:
     parent: Transistor
     fields:
-      package: { type: string, suggestions: [SOT-23, SOT-323, SOT-223, SOT-89, DPAK, D2PAK, SO-8] }
+      package: { type: string, suggestions: [SOT-23, SOT-323, SOT-363, SOT-523, SOT-563, SOT-723, SC-70, SOT-89, SOT-223, DPAK, D2PAK, SO-8] }
 
   THT Transistor:
     parent: Transistor
     fields:
-      package: { type: string, suggestions: [TO-92, TO-126, TO-220, TO-247, TO-3P] }
+      package: { type: string, suggestions: [TO-92, TO-126, SOT-32, TO-220, TO-220F, TO-218, TO-247, TO-3P, TOP-3, TO-264, TO-3, TO-39] }
 
   IC:
     parent: ElectronicPart
     fields:
       value:    { type: string, required: true }
-      function: { type: string, suggestions: [OPAMP, LDO, DC-DC, DAC, ADC, MCU, logic, interface, filter] }
-      package:  { type: string, suggestions: [DIP-8, DIP-16, SO-8, SO-16, SO-20, SOT-23-5, SOT-223, TSSOP-20, QFN, LQFP-48] }
+      function: { type: string, suggestions: [OPAMP, comparator, LDO, linear_regulator, DC-DC, DAC, ADC, MCU, logic, interface, filter] }
+      package:  { type: string, suggestions: [DIP-8, DIP-14, DIP-16, DIP-18, DIP-20, DIP-24, DIP-28, DIP-40, PLCC-20, PLCC-28, PLCC-44, TO-92, TO-220, TO-220-5, SOT-23, SOT-23-5, SOT-23-6, SOT-89, SOT-223, SO-8, SO-14, SO-16, SO-16 WIDE, SO-20 WIDE, SO-24 WIDE, MSOP-8, TSSOP-8, TSSOP-14, TSSOP-16, TSSOP-20, SSOP-24, DPAK, D2PAK, QFN, LQFP-48] }
     title: "{value} {function} {package}"
 
   Optocoupler:
     parent: ElectronicPart
     fields:
-      value: { type: string, required: true }
+      value:   { type: string, required: true }
+      package: { type: string, suggestions: [DIP-4, DIP-4 SMD, DIP-6, DIP-8, SOP-4, SO-6, MiniFlat] }
     title: "{value} {package}"
 
   LED:
     parent: ElectronicPart
     fields:
       color:   { type: string, suggestions: [red, green, yellow, blue, white, orange, red_green, RGB, IR] }
-      package: { type: string, suggestions: [3mm, 5mm, "0603", "0805", "1206"] }
+      package: { type: string, suggestions: [3mm, 5mm, 8mm, "0402", "0603", "0805", "1206", PLCC-2, "2835", "3528", "5050", SOT-23] }
     title: "LED {color} {package}"
 
   Crystal:
     parent: ElectronicPart
     fields:
       frequency: { type: si, unit: Hz, required: true }
-      package:   { type: string, suggestions: [HC49, HC49 SMD, "3215", "2016"] }
+      package:   { type: string, suggestions: [HC49/U, HC49/S, HC49 SMD, 2x6mm, 3x8mm, "2016", "3215", "3225", "5032", "7050"] }
     title: "{frequency} {package}"
 
   Connector:
@@ -151,9 +156,11 @@ types:
     fields:
       name:   { type: string, required: true }
       pins:   { type: integer, min: 1 }
-      pitch:  { type: number, unit: mm }
+      pitch:  { type: number, unit: mm, suggestions: [1, 1.25, 1.27, 1.5, 2, 2.5, 2.54, 3, 3.5, 3.81, 3.96, 4.2, 5, 5.08, 7.5, 7.62] }
+      series: { type: string, suggestions: [pin_header, socket_header, jumper, idc, dupont, molex_kk, mini_fit, micro_fit, jst_xh, jst_ph, superseal, terminal_block, ic_socket, d_sub, rj, usb, dc_jack, audio_jack, bnc, xlr] }
+      angle:  { type: enum, values: [straight, right_angle] }
       gender: { type: enum, values: [male, female, housing, contact, socket, plug] }
-    title: "{name}"
+    title: "{series} {pins}P {pitch}mm {gender} {angle}"
 
   Module:
     parent: ElectronicPart

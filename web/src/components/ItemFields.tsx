@@ -63,7 +63,24 @@ export default function ItemFields({
           case 'number':
           case 'integer':
           case 'price':
-            input = <input id={id} inputMode="decimal" value={v} onChange={(e) => set(f.key, e.target.value)} />;
+            input = (
+              <>
+                <input
+                  id={id}
+                  inputMode="decimal"
+                  list={f.suggestions ? `${id}-list` : undefined}
+                  value={v}
+                  onChange={(e) => set(f.key, e.target.value)}
+                />
+                {f.suggestions && (
+                  <datalist id={`${id}-list`}>
+                    {f.suggestions.map((x) => (
+                      <option key={x} value={x} />
+                    ))}
+                  </datalist>
+                )}
+              </>
+            );
             break;
           case 'si':
             input = (
@@ -106,6 +123,9 @@ export default function ItemFields({
   );
 }
 
+/** Text suggestions are keys shown as labels; numeric ones are plain numbers. */
+const isText = (f: FieldInfo) => f.type === 'string' || f.type === 'text';
+
 /** Form order: required fields first, multi-line text last, otherwise definition order. */
 export function orderFields(fields: FieldInfo[]): FieldInfo[] {
   const rank = (f: FieldInfo) => (f.required ? 0 : f.type === 'text' ? 2 : 1);
@@ -124,7 +144,7 @@ export function toFormValues(type: TypeInfo | undefined, data: ItemData): FormVa
     if (f.type === 'si') out[f.key] = formatSi(v as number, f.unit);
     else if (f.type === 'boolean') out[f.key] = Boolean(v);
     // suggestion keys are edited as their label
-    else out[f.key] = (f.suggestions && f.valueLabels?.[String(v)]) || String(v);
+    else out[f.key] = (isText(f) && f.valueLabels?.[String(v)]) || String(v);
   }
   return out;
 }
@@ -166,7 +186,7 @@ export function displayField(f: FieldInfo, v: unknown): ReactNode {
   if (f.type === 'boolean') return i18n.t(v ? 'common.yes' : 'common.no');
   if (f.type === 'price') return fmtPrice(Number(v));
   if (f.type === 'enum') return f.valueLabels?.[String(v)] ?? String(v);
-  if (f.suggestions && f.valueLabels?.[String(v)]) return f.valueLabels[String(v)];
+  if (isText(f) && f.valueLabels?.[String(v)]) return f.valueLabels[String(v)];
   if (f.type === 'url') {
     const url = String(v);
     return (

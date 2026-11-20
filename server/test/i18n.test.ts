@@ -201,7 +201,9 @@ test('suggestions: labels in any language are stored as keys, free text stays', 
   assert.equal(ok({ dielectric: 'Tantalum' }).dielectric, 'tantalum');
   assert.equal(ok({ dielectric: 'x7r' }).dielectric, 'X7R');
   assert.equal(ok({ dielectric: 'Mica' }).dielectric, 'Mica');
-  assert.equal(ok({ package: 'raszter 5mm' }).package, 'pitch_5mm');
+  assert.equal(ok({ package: 'radiális' }).package, 'radial');
+  assert.equal(ok({ package: 'AXIAL' }).package, 'axial');
+  assert.equal(ok({ pitch: '7,5' }).pitch, 7.5);
   // shown in the viewer's language, in titles and to the UI
   const data = { value: 1e-6, voltage: 50, dielectric: 'electrolytic' };
   assert.equal(catalog.title('THT Capacitor', data, null, 'hu'), '1µF 50V elektrolit');
