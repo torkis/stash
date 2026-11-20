@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Routes, Route, NavLink, useParams, useNavigate } from 'react-router';
+import { Routes, Route, Link, NavLink, useParams, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { Actor, TypeInfo } from '@stash/shared/model';
 import { api, setUnauthorizedHandler } from './api.ts';
@@ -7,6 +7,7 @@ import { applyLocale, setCurrency } from './i18n.ts';
 import { SessionContext, type AppConfig } from './session.ts';
 import { EventsIcon, LocationsIcon, LowStockIcon, ScanIcon, SearchIcon } from './components/icons.tsx';
 import AccountMenu from './components/AccountMenu.tsx';
+import Logo from './components/Logo.tsx';
 import { DialogProvider } from './components/Dialog.tsx';
 import Scanner from './components/Scanner.tsx';
 import Login from './pages/Login.tsx';
@@ -72,9 +73,10 @@ export default function App() {
     <SessionContext.Provider value={session}>
       <DialogProvider>
         <header className="topbar">
-          <NavLink to="/" className="brand">
-            stash
-          </NavLink>
+          <Link to="/" className="brand" aria-label="stash">
+            <Logo />
+            <span>stash</span>
+          </Link>
           <button className="scan-button" onClick={() => setScanning(true)} aria-label={t('nav.scan')} title={t('nav.scan')}>
             <ScanIcon />
           </button>

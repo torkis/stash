@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import Logo from '../components/Logo.tsx';
 import { useTranslation } from 'react-i18next';
 import type { User } from '@stash/shared/model';
 import { api } from '../api.ts';
@@ -25,7 +26,10 @@ export default function Login({ onLogin }: { onLogin: (user: User) => void }) {
 
   return (
     <form className="login card" onSubmit={submit}>
-      <h1>stash</h1>
+      <h1 className="login-brand">
+        <Logo size={36} />
+        stash
+      </h1>
       <label>
         {t('login.username')}
         <input value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" autoFocus required />
