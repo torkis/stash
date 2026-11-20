@@ -889,3 +889,86 @@ button.section-toggle {
 .tree-row > button.link {
   margin-left: auto;
 }
+
+/* --- phones: tab bar at the bottom ---------------------------------------- */
+.tabbar {
+  display: none;
+}
+@media (max-width: 640px) {
+  .topbar nav,
+  .topbar .scan-button,
+  .scan-inline {
+    display: none;
+  }
+  .topbar .brand {
+    display: inline;
+    font-size: 1.1rem;
+  }
+  .account-menu {
+    margin-left: auto;
+  }
+  main {
+    padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+  }
+  .tabbar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 15;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    align-items: end;
+    padding: 0.3rem 0.25rem calc(0.3rem + env(safe-area-inset-bottom));
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.06);
+  }
+  .tabbar a,
+  .tabbar .tab-scan {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.15rem;
+    min-width: 0;
+    min-height: 0;
+    padding: 0.25rem 0;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    font-size: 0.7rem;
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+  .tabbar span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+  .tabbar a.active {
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .tab-scan-circle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 3.25rem;
+    height: 3.25rem;
+    margin-top: -1.4rem;
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--accent-text);
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+  }
+  .tab-scan-circle svg {
+    width: 26px;
+    height: 26px;
+  }
+  .tabbar .tab-scan {
+    color: var(--text);
+  }
+}
+.topbar .brand.active {
+  background: none;
+}

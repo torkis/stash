@@ -22,6 +22,8 @@ export default function MovementList({
   locName?: (id: number | null) => string;
 }) {
   const { t } = useTranslation();
+  // a deleted location is null in the log: shown as nothing
+  const place = (id: number | null) => (id === null ? '' : locName(id));
   if (!movements.length) return null;
   return (
     <ul className="list history">
@@ -36,9 +38,9 @@ export default function MovementList({
             <span>
               {t(`item.reason.${m.reason}`)}
               {m.reason === 'move'
-                ? `: ${locName(m.fromLocationId)} → ${locName(m.toLocationId)}`
-                : showLocation
-                  ? ` · ${locName(m.fromLocationId ?? m.toLocationId)}`
+                ? `: ${place(m.fromLocationId)} → ${place(m.toLocationId)}`.replace(/\s+$/, '')
+                : showLocation && (m.fromLocationId ?? m.toLocationId) !== null
+                  ? ` · ${place(m.fromLocationId ?? m.toLocationId)}`
                   : ''}
               {showEvent && m.eventId !== null && (
                 <>

@@ -121,7 +121,9 @@
       "events": "Events",
       "account": "Account: {{user}}",
       "settings": "Settings",
-      "csvLong": "CSV import / export"
+      "csvLong": "CSV import / export",
+      "scanShort": "Scan",
+      "main": "Main menu"
     },
     "login": {
       "username": "Username",

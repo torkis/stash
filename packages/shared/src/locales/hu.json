@@ -121,7 +121,9 @@
       "events": "Események",
       "account": "Fiók: {{user}}",
       "settings": "Beállítások",
-      "csvLong": "CSV import / export"
+      "csvLong": "CSV import / export",
+      "scanShort": "Beolvasás",
+      "main": "Fő menü"
     },
     "login": {
       "username": "Felhasználónév",

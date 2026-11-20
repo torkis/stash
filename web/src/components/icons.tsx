@@ -79,3 +79,39 @@ export function ChevronIcon({ open }: { open: boolean }) {
     </svg>
   );
 }
+
+export function SearchIcon() {
+  return (
+    <svg {...iconProps} width={22} height={22}>
+      <circle cx="11" cy="11" r="7" />
+      <path d="m20 20-3.5-3.5" />
+    </svg>
+  );
+}
+
+export function LocationsIcon() {
+  return (
+    <svg {...iconProps} width={22} height={22}>
+      <rect x="3" y="3" width="18" height="18" rx="2" />
+      <path d="M3 9h18M3 15h18" />
+    </svg>
+  );
+}
+
+export function LowStockIcon() {
+  return (
+    <svg {...iconProps} width={22} height={22}>
+      <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
+      <path d="M12 9v4M12 17h.01" />
+    </svg>
+  );
+}
+
+export function EventsIcon() {
+  return (
+    <svg {...iconProps} width={22} height={22}>
+      <rect x="3" y="4" width="18" height="18" rx="2" />
+      <path d="M16 2v4M8 2v4M3 10h18" />
+    </svg>
+  );
+}

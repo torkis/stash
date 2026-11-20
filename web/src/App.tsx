@@ -5,7 +5,7 @@ import type { Actor, TypeInfo } from '@stash/shared/model';
 import { api, setUnauthorizedHandler } from './api.ts';
 import { applyLocale, setCurrency } from './i18n.ts';
 import { SessionContext, type AppConfig } from './session.ts';
-import { ScanIcon } from './components/icons.tsx';
+import { EventsIcon, LocationsIcon, LowStockIcon, ScanIcon, SearchIcon } from './components/icons.tsx';
 import AccountMenu from './components/AccountMenu.tsx';
 import { DialogProvider } from './components/Dialog.tsx';
 import Scanner from './components/Scanner.tsx';
@@ -88,6 +88,31 @@ export default function App() {
           </nav>
           <AccountMenu onLogout={() => setUser(null)} />
         </header>
+        {/* phones: tab bar at the bottom instead of the links above */}
+        <nav className="tabbar" aria-label={t('nav.main')}>
+          <NavLink to="/" end>
+            <SearchIcon />
+            <span>{t('nav.search')}</span>
+          </NavLink>
+          <NavLink to="/locations">
+            <LocationsIcon />
+            <span>{t('nav.locations')}</span>
+          </NavLink>
+          <button className="tab-scan" onClick={() => setScanning(true)} aria-label={t('nav.scan')}>
+            <span className="tab-scan-circle">
+              <ScanIcon />
+            </span>
+            <span>{t('nav.scanShort')}</span>
+          </button>
+          <NavLink to="/low">
+            <LowStockIcon />
+            <span>{t('nav.low')}</span>
+          </NavLink>
+          <NavLink to="/events">
+            <EventsIcon />
+            <span>{t('nav.events')}</span>
+          </NavLink>
+        </nav>
         <main>
           <Routes>
             <Route path="/" element={<Search />} />
