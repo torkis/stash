@@ -752,3 +752,29 @@ button.section-toggle {
 .dialog.confirm .actions {
   justify-content: flex-end;
 }
+.row-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.row-fields > label {
+  flex: 1 1 7rem;
+}
+.label-settings details {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.label-settings summary {
+  cursor: pointer;
+  color: var(--accent);
+  margin-bottom: 0.5rem;
+}
+.label-image {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px var(--border);
+}

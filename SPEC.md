@@ -217,12 +217,17 @@ scanner (top bar and next to search): rear camera, target frame, zoom and
 torch where supported; native `BarcodeDetector` or jsQR. It reacts only to
 our own labels. Needs https (or localhost).
 
-**Labels.** PNGs for the Niimbot D110 (203 dpi): 30×12, 30×15 or 40×12 mm. QR
-at whole dots per module (3 on 12 mm labels, 4 on 15 mm), short name large (a `\n` in it, or in the name, breaks it into lines; paths and
-CSV show it as a space / `\n`), the number below, Roboto
-Condensed bundled with the app, pure black and white. Rendered in the
-browser (canvas, `qrcode-generator`); single PNG, ZIP, or the share sheet
-(straight into the Niimbot app). Print at 1:1 — scaled down, the modules blur.
+**Labels.** PNGs for thermal label printers (made for the Niimbot D110,
+203 dpi): presets 30×12, 30×15 and 40×12 mm or a custom size, 203 or 300
+dpi. QR at whole dots per module (3 on 12 mm labels at 203 dpi, 4 on 15 mm),
+short name large (a `\n` in it, or in the name, breaks it into lines; paths
+and CSV show it as a space / `\n`), the number below (optional), Roboto
+Condensed bundled with the app, pure black and white (adjustable
+threshold). A settings panel with a live sample and a test PNG; the
+settings (size, dpi, QR quiet zone, right margin, threshold, number line)
+are kept per browser. Rendered in the browser (canvas, `qrcode-generator`);
+single PNG, ZIP, or the share sheet (straight into the Niimbot app). Print
+at 1:1 — scaled down, the modules blur.
 
 ## 8. User interface
 

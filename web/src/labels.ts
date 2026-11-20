@@ -1,6 +1,7 @@
-// Label PNGs for the Niimbot D110: 203 dpi = 8 dots/mm. QR code on the left
-// (the location's short URL), the short name large on the right, the
-// number below. Every dot is pure black or white, as the thermal head prints.
+// Label PNGs for thermal label printers (Niimbot D110: 203 dpi = 8 dots/mm).
+// QR code on the left (the location's short URL), the short name large on the
+// right, the number below. Every dot is pure black or white, as the thermal
+// head prints. Size, resolution and a few details come from a LabelSpec.
 
 import qrcode from 'qrcode-generator';
 import { zipSync } from 'fflate';
@@ -11,14 +12,73 @@ import '@fontsource/roboto-condensed/latin-700.css';
 import '@fontsource/roboto-condensed/latin-ext-500.css';
 import '@fontsource/roboto-condensed/latin-ext-700.css';
 
-export const DOTS_PER_MM = 8;
+/** Label size presets in mm. */
 export const SIZES = {
-  '30x12': { label: '30 × 12 mm', w: 30, h: 12 },
-  '30x15': { label: '30 × 15 mm', w: 30, h: 15 },
-  '40x12': { label: '40 × 12 mm', w: 40, h: 12 },
+  '30x12': { w: 30, h: 12 },
+  '30x15': { w: 30, h: 15 },
+  '40x12': { w: 40, h: 12 },
 } as const;
 export type SizeKey = keyof typeof SIZES;
 export const isSizeKey = (s: string | null): s is SizeKey => s !== null && s in SIZES;
+
+export interface LabelSpec {
+  /** Width and height in mm. */
+  w: number;
+  h: number;
+  /** Printer resolution. */
+  dpi: number;
+  /** Quiet zone around the QR code, in modules. */
+  quiet: number;
+  /** Grey dots darker than this (0–255) print black; higher keeps thin strokes. */
+  threshold: number;
+  /** Margin at the right edge, in mm. */
+  margin: number;
+  /** The location number below the name. */
+  number: boolean;
+}
+
+export const DEFAULT_SPEC: LabelSpec = { w: 40, h: 12, dpi: 203, quiet: 2, threshold: 190, margin: 1, number: true };
+export const DPI_OPTIONS = [203, 300];
+/** Allowed ranges of the numeric settings. */
+export const LIMITS = {
+  w: [10, 100],
+  h: [8, 50],
+  quiet: [0, 4],
+  threshold: [100, 240],
+  margin: [0, 5],
+} as const satisfies Partial<Record<keyof LabelSpec, readonly [number, number]>>;
+
+const clamp = (v: unknown, [lo, hi]: readonly [number, number], fallback: number) => {
+  const n = Number(v);
+  return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : fallback;
+};
+
+/** A complete, valid spec from anything (e.g. saved settings). */
+export function normalizeSpec(raw: unknown): LabelSpec {
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Partial<Record<keyof LabelSpec, unknown>>;
+  const d = DEFAULT_SPEC;
+  return {
+    w: clamp(r.w, LIMITS.w, d.w),
+    h: clamp(r.h, LIMITS.h, d.h),
+    dpi: DPI_OPTIONS.includes(Number(r.dpi)) ? Number(r.dpi) : d.dpi,
+    quiet: Math.round(clamp(r.quiet, LIMITS.quiet, d.quiet)),
+    threshold: Math.round(clamp(r.threshold, LIMITS.threshold, d.threshold)),
+    margin: clamp(r.margin, LIMITS.margin, d.margin),
+    number: typeof r.number === 'boolean' ? r.number : d.number,
+  };
+}
+
+export const dotsPerMm = (spec: LabelSpec) => spec.dpi / 25.4;
+
+/** Image size in dots and the QR module size for a spec. */
+export function labelGeometry(spec: LabelSpec, baseUrl: string, sampleId = 9999) {
+  const dpmm = dotsPerMm(spec);
+  const W = Math.round(spec.w * dpmm);
+  const H = Math.round(spec.h * dpmm);
+  const n = qrMatrix(locationUrl(baseUrl, sampleId)).n;
+  const mod = Math.floor(H / (n + 2 * spec.quiet));
+  return { W, H, modules: n, mod, qrMm: (n * mod) / dpmm };
+}
 
 export interface LabelLocation {
   id: number;
@@ -26,10 +86,7 @@ export interface LabelLocation {
   shortName?: string | null;
 }
 
-const QUIET = 2; // quiet zone in modules
 export const LABEL_FONT = '"Roboto Condensed", sans-serif';
-// above this luminance a dot is white; higher keeps thin strokes
-const THRESHOLD = 190;
 
 /** Loads the font files; the canvas uses the font only once they are loaded. */
 export function loadLabelFont(): Promise<unknown> {
@@ -77,10 +134,11 @@ function truncate(ctx: CanvasRenderingContext2D, text: string, maxWidth: number)
 }
 
 /** Renders one label. Call `await loadLabelFont()` first. */
-export function renderLabel(loc: LabelLocation, sizeKey: SizeKey, baseUrl: string, font = LABEL_FONT): HTMLCanvasElement {
-  const size = SIZES[sizeKey];
-  const W = size.w * DOTS_PER_MM;
-  const H = size.h * DOTS_PER_MM;
+export function renderLabel(loc: LabelLocation, spec: LabelSpec, baseUrl: string, font = LABEL_FONT): HTMLCanvasElement {
+  const dpmm = dotsPerMm(spec);
+  const W = Math.round(spec.w * dpmm);
+  const H = Math.round(spec.h * dpmm);
+  const QUIET = spec.quiet;
   const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = H;
@@ -90,7 +148,7 @@ export function renderLabel(loc: LabelLocation, sizeKey: SizeKey, baseUrl: strin
 
   // QR: whole dots per module, centered vertically
   const { n, dark } = qrMatrix(locationUrl(baseUrl, loc.id));
-  const mod = Math.floor(H / (n + 2 * QUIET));
+  const mod = Math.max(1, Math.floor(H / (n + 2 * QUIET)));
   const qrSize = (n + 2 * QUIET) * mod;
   const qy = Math.floor((H - qrSize) / 2);
   ctx.fillStyle = '#000';
@@ -102,42 +160,52 @@ export function renderLabel(loc: LabelLocation, sizeKey: SizeKey, baseUrl: strin
 
   // text next to the QR code: the short name (or name) large, one or more
   // lines (a line break in the name splits it), the number below
-  const x = qrSize + 2;
-  const maxW = W - x - DOTS_PER_MM; // 1 mm right margin
+  // sizes below were tuned at 8 dots/mm; scale them with the resolution
+  const k = dpmm / 8;
+  const x = qrSize + Math.round(2 * k);
+  const maxW = W - x - Math.round(spec.margin * dpmm);
   const lines = (loc.shortName || loc.name).split('\n');
-  const small = Math.max(13, Math.round(H * 0.17));
+  const small = spec.number ? Math.max(Math.round(13 * k), Math.round(H * 0.17)) : 0;
+  const gap = spec.number ? Math.round(8 * k) : 0;
   const detail = `#${loc.id}`;
 
-  // cap height ~0.78 of the font size; lines 0.22 apart; 6 dots above the small line
+  // cap height ~0.78 of the font size; lines 0.22 apart; `gap` dots above the
+  // small line; at least 0.5 mm free at the top and the bottom
   const CAP = 0.78;
   const LEAD = 0.22;
   const lineCount = lines.length;
-  const byHeight = Math.floor((H - 4 - 6 - small * CAP) / (lineCount * CAP + (lineCount - 1) * LEAD));
+  const byHeight = Math.floor((H - dpmm - gap - small * CAP) / (lineCount * CAP + (lineCount - 1) * LEAD));
   ctx.textBaseline = 'alphabetic';
-  const bigSize = Math.min(...lines.map((l) => fitFont(ctx, l, 700, font, maxW, Math.min(Math.round(H * 0.5), byHeight), 12)));
+  const bigSize = Math.min(
+    ...lines.map((l) =>
+      fitFont(ctx, l, 700, font, maxW, Math.min(Math.round(H * (spec.number ? 0.5 : 0.7)), byHeight), Math.round(12 * k)),
+    ),
+  );
 
   // vertically centered: large lines + small line
-  const total = bigSize * (lineCount * CAP + (lineCount - 1) * LEAD) + 6 + small * CAP;
+  const total = bigSize * (lineCount * CAP + (lineCount - 1) * LEAD) + gap + small * CAP;
   let y = Math.round((H - total) / 2 + bigSize * CAP);
   ctx.font = `700 ${bigSize}px ${font}`;
   for (const [i, l] of lines.entries()) {
     if (i) y += Math.round(bigSize * (CAP + LEAD));
     ctx.fillText(truncate(ctx, l, maxW), x, y);
   }
-  y += 6 + Math.round(small * CAP) + 2;
-  ctx.font = `500 ${small}px ${font}`;
-  ctx.fillText(truncate(ctx, detail, maxW), x, y);
+  if (spec.number) {
+    y += gap + Math.round(small * CAP);
+    ctx.font = `500 ${small}px ${font}`;
+    ctx.fillText(truncate(ctx, detail, maxW), x, y);
+  }
 
-  threshold(ctx, W, H);
+  threshold(ctx, W, H, spec.threshold);
   return canvas;
 }
 
 /** Anti-aliased grey dots -> black/white. */
-function threshold(ctx: CanvasRenderingContext2D, W: number, H: number): void {
+function threshold(ctx: CanvasRenderingContext2D, W: number, H: number, limit: number): void {
   const img = ctx.getImageData(0, 0, W, H);
   const d = img.data;
   for (let i = 0; i < d.length; i += 4) {
-    const v = d[i]! * 0.299 + d[i + 1]! * 0.587 + d[i + 2]! * 0.114 < THRESHOLD ? 0 : 255;
+    const v = d[i]! * 0.299 + d[i + 1]! * 0.587 + d[i + 2]! * 0.114 < limit ? 0 : 255;
     d[i] = d[i + 1] = d[i + 2] = v;
     d[i + 3] = 255;
   }

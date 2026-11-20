@@ -112,14 +112,17 @@ the label QR code stays at 25×25 modules.
 
 ## Labels
 
-**Labels** page (or **Label** on a location): PNGs for the Niimbot D110 at
-203 dpi, 30×12 mm (240×96 dots), 30×15 mm (240×120 dots) or 40×12 mm
-(320×96 dots). QR on the left (25×25 modules, 3 dots per module on 12 mm
-labels, 4 on 15 mm ones, low error correction), short name and number
-on the right in Roboto Condensed (bundled), pure black and
-white. A line break typed as `\n` in the short name (or name) splits the
-large text into lines. One PNG, several as a ZIP, or **Share…** on phones to send them
-straight to the Niimbot app. Print at 1:1: scaled down, the modules blur.
+**Labels** page (or **Label** on a location): PNGs for thermal label printers
+(made for the Niimbot D110). Presets 30×12, 30×15 and 40×12 mm, or a custom
+size; 203 or 300 dpi. QR on the left (low error correction, whole dots per
+module: 3 on 12 mm labels at 203 dpi, 4 on 15 mm ones), short name and
+number on the right in Roboto Condensed (bundled), pure black and white. A
+line break typed as `\n` in the short name (or name) splits the large text
+into lines. **Label settings and test label** sets the size, resolution, QR
+quiet zone, right margin, black threshold and the number line, with a live
+sample and a test PNG; the settings are saved in the browser. One PNG,
+several as a ZIP, or **Share…** on phones to send them straight to the
+Niimbot app. Print at 1:1: scaled down, the modules blur.
 
 ## QR scanner
 
@@ -175,5 +178,4 @@ the user's visibility. Errors are `{ error: { code, message, params }, fieldErro
 ## Roadmap
 
 - BOM import (Altium CSV) as an event
-- Niimbot B1 printer profiles
 - visual polish

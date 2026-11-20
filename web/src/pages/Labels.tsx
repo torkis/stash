@@ -4,13 +4,10 @@ import { useTranslation } from 'react-i18next';
 import type { TreeLocation } from '@stash/shared/model';
 import { Loading } from '../components/common.tsx';
 import { useDialog } from '../components/Dialog.tsx';
-import { storage, useApi } from '../hooks.ts';
+import { useApi } from '../hooks.ts';
 import { useSession } from '../session.ts';
 import { isStub, subtreeIds, treeOrder, type TreeNode } from '../tree.ts';
 import {
-  SIZES,
-  DOTS_PER_MM,
-  isSizeKey,
   renderLabel,
   labelFileName,
   canvasToBlob,
@@ -18,14 +15,14 @@ import {
   download,
   canShareFiles,
   loadLabelFont,
-  type SizeKey,
+  type LabelSpec,
 } from '../labels.ts';
-
-const SIZE_KEY = 'stash:labelSize';
+import LabelSettings, { LabelImage, loadSpec, saveSpec } from '../components/LabelSettings.tsx';
 
 /**
- * Labels for locations: selection (with subtrees), size, preview, download
- * one by one or as a ZIP, or share (on phones, into the Niimbot app).
+ * Labels for locations: settings with a test label, selection (with
+ * subtrees), preview, download one by one or as a ZIP, or share (on phones,
+ * into the Niimbot app).
  */
 export default function Labels() {
   const { t } = useTranslation();
@@ -34,10 +31,8 @@ export default function Labels() {
   const [params] = useSearchParams();
   const { data: tree, error } = useApi<TreeNode[]>('/locations');
   const [selected, setSelected] = useState(() => new Set((params.get('ids') ?? '').split(',').filter(Boolean).map(Number)));
-  const [size, setSize] = useState<SizeKey>(() => {
-    const saved = storage.get(SIZE_KEY);
-    return isSizeKey(saved) ? saved : '40x12';
-  });
+  const [spec, setSpec] = useState<LabelSpec>(loadSpec);
+  const [showSettings, setShowSettings] = useState(false);
   const [busy, setBusy] = useState(false);
   const [fontReady, setFontReady] = useState(false);
 
@@ -48,7 +43,7 @@ export default function Labels() {
       .finally(() => setFontReady(true));
   }, []);
 
-  useEffect(() => storage.set(SIZE_KEY, size), [size]);
+  useEffect(() => saveSpec(spec), [spec]);
 
   const locations = useMemo(() => (tree ?? []).filter((l): l is TreeLocation => !isStub(l)), [tree]);
   const ordered = useMemo(() => treeOrder(tree ?? []), [tree]);
@@ -70,7 +65,7 @@ export default function Labels() {
     Promise.all(
       chosen.map(async (l) => ({
         name: labelFileName(l, t('labels.fileFallback')),
-        blob: await canvasToBlob(renderLabel(l, size, baseUrl)),
+        blob: await canvasToBlob(renderLabel(l, spec, baseUrl)),
       })),
     );
 
@@ -89,7 +84,7 @@ export default function Labels() {
     run(async () => {
       const files = await render();
       if (files.length === 1) download(files[0]!.blob, files[0]!.name);
-      else download(await zipLabels(files), `stash-labels-${size}.zip`);
+      else download(await zipLabels(files), `stash-labels-${spec.w}x${spec.h}.zip`);
     });
 
   const share = () =>
@@ -103,17 +98,15 @@ export default function Labels() {
   return (
     <div>
       <h2>{t('labels.title')}</h2>
+      <h3>
+        <button className="link section-toggle" aria-expanded={showSettings} onClick={() => setShowSettings((v) => !v)}>
+          {showSettings ? '▾' : '▸'} {t('labels.settings')}
+        </button>
+        <span className="muted small"> {t('labels.summary', { w: spec.w, h: spec.h, dpi: spec.dpi })}</span>
+      </h3>
+      {showSettings && <LabelSettings spec={spec} onChange={setSpec} baseUrl={baseUrl} />}
+
       <div className="card form">
-        <label>
-          {t('labels.size')}
-          <select value={size} onChange={(e) => isSizeKey(e.target.value) && setSize(e.target.value)}>
-            {Object.entries(SIZES).map(([k, s]) => (
-              <option key={k} value={k}>
-                {s.label}
-              </option>
-            ))}
-          </select>
-        </label>
         <div className="muted small">{t('labels.qrContent', { url: baseUrl })}</div>
         <div className="actions">
           <button className="primary" disabled={!chosen.length || busy} onClick={downloadAll}>
@@ -131,7 +124,7 @@ export default function Labels() {
       {chosen.length > 0 && (
         <div className="label-previews">
           {chosen.map((l) => (
-            <LabelPreview key={l.id} loc={l} size={size} baseUrl={baseUrl} />
+            <LabelPreview key={l.id} loc={l} spec={spec} baseUrl={baseUrl} />
           ))}
         </div>
       )}
@@ -161,15 +154,11 @@ export default function Labels() {
   );
 }
 
-function LabelPreview({ loc, size, baseUrl }: { loc: TreeLocation; size: SizeKey; baseUrl: string }) {
+function LabelPreview({ loc, spec, baseUrl }: { loc: TreeLocation; spec: LabelSpec; baseUrl: string }) {
   const { t } = useTranslation();
-  const src = useMemo(() => renderLabel(loc, size, baseUrl).toDataURL('image/png'), [loc, size, baseUrl]);
-  const s = SIZES[size];
-  // integer, pixelated zoom: every printed dot stays visible
-  const zoom = window.innerWidth >= 2.2 * s.w * DOTS_PER_MM ? 2 : 1;
   return (
     <figure className="label-preview">
-      <img src={src} alt={loc.name} style={{ width: s.w * DOTS_PER_MM * zoom, height: s.h * DOTS_PER_MM * zoom }} />
+      <LabelImage loc={loc} spec={spec} baseUrl={baseUrl} />
       <figcaption className="small muted">{labelFileName(loc, t('labels.fileFallback'))}</figcaption>
     </figure>
   );
