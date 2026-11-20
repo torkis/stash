@@ -14,6 +14,7 @@ import '@fontsource/roboto-condensed/latin-ext-700.css';
 export const DOTS_PER_MM = 8;
 export const SIZES = {
   '30x12': { label: '30 × 12 mm', w: 30, h: 12 },
+  '30x15': { label: '30 × 15 mm', w: 30, h: 15 },
   '40x12': { label: '40 × 12 mm', w: 40, h: 12 },
 } as const;
 export type SizeKey = keyof typeof SIZES;
