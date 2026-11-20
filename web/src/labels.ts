@@ -100,22 +100,32 @@ export function renderLabel(loc: LabelLocation, sizeKey: SizeKey, baseUrl: strin
     }
   }
 
-  // text next to the QR code
+  // text next to the QR code: the short name (or name) large, one or more
+  // lines (a line break in the name splits it), number and full name below
   const x = qrSize + 2;
   const maxW = W - x - DOTS_PER_MM; // 1 mm right margin
-  const big = loc.shortName || loc.name;
-  ctx.textBaseline = 'alphabetic';
-  const bigSize = fitFont(ctx, big, 700, font, maxW, Math.round(H * 0.5), 14);
+  const lines = (loc.shortName || loc.name).split('\n');
   const small = Math.max(13, Math.round(H * 0.17));
   let detail = `#${loc.id}`;
-  if (loc.shortName && loc.name !== loc.shortName) detail += `  ${loc.name}`;
+  if (loc.shortName && loc.name !== loc.shortName) detail += `  ${loc.name.replace(/\n/g, ' ')}`;
 
-  // vertically centered: large line + small line
-  const total = bigSize * 0.78 + 6 + small * 0.78;
-  let y = Math.round((H - total) / 2 + bigSize * 0.78);
+  // cap height ~0.78 of the font size; lines 0.22 apart; 6 dots above the small line
+  const CAP = 0.78;
+  const LEAD = 0.22;
+  const lineCount = lines.length;
+  const byHeight = Math.floor((H - 4 - 6 - small * CAP) / (lineCount * CAP + (lineCount - 1) * LEAD));
+  ctx.textBaseline = 'alphabetic';
+  const bigSize = Math.min(...lines.map((l) => fitFont(ctx, l, 700, font, maxW, Math.min(Math.round(H * 0.5), byHeight), 12)));
+
+  // vertically centered: large lines + small line
+  const total = bigSize * (lineCount * CAP + (lineCount - 1) * LEAD) + 6 + small * CAP;
+  let y = Math.round((H - total) / 2 + bigSize * CAP);
   ctx.font = `700 ${bigSize}px ${font}`;
-  ctx.fillText(truncate(ctx, big, maxW), x, y);
-  y += 6 + Math.round(small * 0.78) + 2;
+  for (const [i, l] of lines.entries()) {
+    if (i) y += Math.round(bigSize * (CAP + LEAD));
+    ctx.fillText(truncate(ctx, l, maxW), x, y);
+  }
+  y += 6 + Math.round(small * CAP) + 2;
   ctx.font = `500 ${small}px ${font}`;
   ctx.fillText(truncate(ctx, detail, maxW), x, y);
 

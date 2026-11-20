@@ -110,3 +110,22 @@ test('locations: export and short name import', () => {
   assert.deepEqual([row.name, row.short_name], ['SMD ellenállás 0805', 'R-SMD']);
   assert.throws(() => s.transfer.importLocations(anna, csv), /adminnak/);
 });
+
+test('locations: line breaks in names (for labels) round-trip as \\n', () => {
+  const loc = s.locations.create(admin, { name: 'Doboz \\n  SMD ', shortName: 'R\\n0603', allowedTypes: ['ElectronicPart'] });
+  const row = s.db.prepare('SELECT name, short_name FROM location WHERE id = ?').get(loc.id) as {
+    name: string;
+    short_name: string;
+  };
+  assert.deepEqual([row.name, row.short_name], ['Doboz\nSMD', 'R\n0603']);
+  assert.equal(s.locations.path(loc.id), 'Doboz SMD'); // paths stay on one line
+
+  const csv = s.transfer.exportLocations(admin);
+  const rec = parseCsvRecords(csv).records.find((r) => r.values.id === String(loc.id))!;
+  assert.deepEqual([rec.values.path, rec.values.name, rec.values.short_name], ['Doboz SMD', 'Doboz\\nSMD', 'R\\n0603']);
+  assert.equal(s.transfer.importLocations(admin, csv, { dryRun: true }).summary.update, 0);
+  // an item CSV path finds the location by its one-line name
+  const items = `type;location;quantity;value;package\nSMD Resistor;Doboz SMD;1;10k;0603\n`;
+  const res = s.transfer.importItems(admin, items, { dryRun: true });
+  assert.equal(res.summary.error, 0, JSON.stringify(res.rows[0]?.errors));
+});

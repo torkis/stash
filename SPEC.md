@@ -158,7 +158,7 @@ language's labels.
 ## 5. Locations
 
 - A tree of any depth: room → cabinet → box → bag.
-- Fields: `id` (sequence), `name`, `short_name` (for labels, ~12 chars),
+- Fields: `id` (sequence), `name`, `short_name` (for labels, up to 40 chars; ~10–12 per line stay large),
   `parent_id`, `allowed_types`, optional title template, note.
 - `allowed_types`: type names; a type allows its descendants too
   (`ElectronicPart` → every part). Empty: the parent's list applies.
@@ -213,7 +213,8 @@ torch where supported; native `BarcodeDetector` or jsQR. It reacts only to
 our own labels. Needs https (or localhost).
 
 **Labels.** PNGs for the Niimbot D110 (203 dpi): 30×12, 30×15 or 40×12 mm. QR
-at whole dots per module (3 on 12 mm labels, 4 on 15 mm), short name large, number and full name below, Roboto
+at whole dots per module (3 on 12 mm labels, 4 on 15 mm), short name large (a `\n` in it, or in the name, breaks it into lines; paths and
+CSV show it as a space / `\n`), number and full name below, Roboto
 Condensed bundled with the app, pure black and white. Rendered in the
 browser (canvas, `qrcode-generator`); single PNG, ZIP, or the share sheet
 (straight into the Niimbot app). Print at 1:1 — scaled down, the modules blur.

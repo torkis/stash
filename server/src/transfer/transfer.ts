@@ -23,7 +23,7 @@ import { message, type Params } from '../messages.ts';
 const say = (user: Actor, code: string, params: Params = {}): string => message(code, params, user.lang);
 import { canSee, visibleLocationIds } from '../domain/access.ts';
 import type { Items, ItemRow } from '../domain/items.ts';
-import type { Locations, LocationInput } from '../domain/locations.ts';
+import { labelText, type Locations, type LocationInput } from '../domain/locations.ts';
 import type { Stock } from '../domain/stock.ts';
 import {
   isAdmin,
@@ -111,8 +111,9 @@ export function createTransfer(
       .map((l) => ({
         id: l.id,
         path: locations.path(l.id),
-        name: l.name,
-        short_name: l.shortName ?? '',
+        // line breaks as \n, so every location stays on one spreadsheet row
+        name: l.name.replace(/\n/g, '\\n'),
+        short_name: (l.shortName ?? '').replace(/\n/g, '\\n'),
         allowed_types: l.allowedTypes.join('; '),
         title_format: l.titleFormat ?? '',
         note: l.note ?? '',
@@ -133,7 +134,7 @@ export function createTransfer(
     let parentId: number | null = null;
     for (const name of parts) {
       const matches = db
-        .prepare('SELECT id FROM location WHERE parent_id IS ? AND name = ? COLLATE NOCASE')
+        .prepare("SELECT id FROM location WHERE parent_id IS ? AND replace(name, char(10), ' ') = ? COLLATE NOCASE")
         .all(parentId, name) as Array<{
         id: number;
       }>;
@@ -382,8 +383,8 @@ export function createTransfer(
         }
         out.id = id;
         const update: LocationInput = {};
-        if (header.includes('name') && values.name && values.name !== row.name) update.name = values.name;
-        if (header.includes('short_name') && (values.short_name || null) !== row.short_name)
+        if (header.includes('name') && labelText(values.name) && labelText(values.name) !== row.name) update.name = values.name;
+        if (header.includes('short_name') && (labelText(values.short_name) || null) !== row.short_name)
           update.shortName = values.short_name ?? null;
         if (header.includes('title_format') && (values.title_format || null) !== row.title_format)
           update.titleFormat = values.title_format ?? null;

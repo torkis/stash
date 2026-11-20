@@ -72,7 +72,7 @@ export function createLocations(db: Db, catalog: Catalog, deps: { itemsOf: (loca
   function path(id: number): string {
     const row = getRow(id);
     if (!row) return `#${id}`;
-    return [...ancestors(id).map((a) => a.name), row.name].join(PATH_SEPARATOR);
+    return [...ancestors(id).map((a) => a.name), row.name].map(oneLine).join(PATH_SEPARATOR);
   }
 
   /** The first non-empty allowed_types walking up the tree. */
@@ -153,10 +153,10 @@ export function createLocations(db: Db, catalog: Catalog, deps: { itemsOf: (loca
   function clean(input: LocationInput, existing: LocationRow | null): Record<string, unknown> {
     const out: Record<string, unknown> = {};
     if (input.name !== undefined || !existing) {
-      out.name = String(input.name ?? '').trim();
+      out.name = labelText(input.name);
       if (!out.name) throw invalid('location.nameRequired', {}, [fieldError('name', 'field.required')]);
     }
-    if (input.shortName !== undefined) out.short_name = String(input.shortName ?? '').trim() || null;
+    if (input.shortName !== undefined) out.short_name = labelText(input.shortName) || null;
     if (input.titleFormat !== undefined) out.title_format = String(input.titleFormat ?? '').trim() || null;
     if (input.note !== undefined) out.note = String(input.note ?? '').trim() || null;
     if (input.allowedTypes !== undefined) {
@@ -235,3 +235,19 @@ export function createLocations(db: Db, catalog: Catalog, deps: { itemsOf: (loca
 
   return { getRow, ancestors, path, effectiveAllowedTypes, tree, get, create, update, remove, setAccess };
 }
+
+/**
+ * Name or short name as stored: a line break (typed as `\n`) splits the text
+ * on labels; each line is trimmed and empty lines are dropped.
+ */
+export function labelText(value: unknown): string {
+  return String(value ?? '')
+    .replace(/\\n/g, '\n')
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .join('\n');
+}
+
+/** The text on one line (paths, CSV): line breaks become spaces. */
+export const oneLine = (s: string): string => s.replace(/\n/g, ' ');

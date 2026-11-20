@@ -35,8 +35,9 @@ export default function LocationEdit() {
     if (id && existing.data) {
       const l = existing.data;
       setForm({
-        name: l.name,
-        shortName: l.shortName ?? '',
+        // line breaks (for labels) are edited as \n
+        name: l.name.replace(/\n/g, '\\n'),
+        shortName: (l.shortName ?? '').replace(/\n/g, '\\n'),
         parentId: l.parentId === null ? '' : String(l.parentId),
         allowedTypes: l.allowedTypes,
         titleFormat: l.titleFormat ?? '',
@@ -96,8 +97,9 @@ export default function LocationEdit() {
       </label>
       <label>
         {t('locationEdit.shortName')}
-        <input value={form.shortName} onChange={set('shortName')} maxLength={16} />
+        <input value={form.shortName} onChange={set('shortName')} maxLength={40} />
       </label>
+      <div className="small muted">{t('locationEdit.lineBreakHint')}</div>
       <label>
         {t('locationEdit.parent')}
         <select value={form.parentId} onChange={set('parentId')}>
