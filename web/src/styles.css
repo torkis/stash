@@ -644,3 +644,68 @@ button.link.small {
   background: #fbbf24;
   color: #000;
 }
+.pre-line {
+  white-space: pre-line;
+}
+.account-menu {
+  position: relative;
+  flex-shrink: 0;
+}
+.topbar .account-link {
+  display: flex;
+  padding: 0.3rem;
+  min-height: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: #cbd5e1;
+}
+.topbar .account-link.active,
+.topbar .account-link[aria-expanded='true'] {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.1);
+}
+.account-menu .menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.4rem);
+  min-width: 13rem;
+  display: flex;
+  flex-direction: column;
+  padding: 0.35rem;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  z-index: 20;
+}
+.account-menu .menu-header {
+  padding: 0.4rem 0.75rem 0.5rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.account-menu .menu a,
+.account-menu .menu button {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  padding: 0.6rem 0.75rem;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
+  text-align: left;
+  font-size: 1rem;
+}
+.account-menu .menu a:hover,
+.account-menu .menu button:hover,
+.account-menu .menu a.active {
+  background: var(--bg);
+}
+.account-menu .menu hr {
+  width: 100%;
+  margin: 0.3rem 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+}

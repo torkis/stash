@@ -6,6 +6,7 @@ import { api, setUnauthorizedHandler } from './api.ts';
 import { applyLocale, setCurrency } from './i18n.ts';
 import { SessionContext, type AppConfig } from './session.ts';
 import { ScanIcon } from './components/icons.tsx';
+import AccountMenu from './components/AccountMenu.tsx';
 import Scanner from './components/Scanner.tsx';
 import Login from './pages/Login.tsx';
 import Search from './pages/Search.tsx';
@@ -18,6 +19,8 @@ import Users from './pages/Users.tsx';
 import Account from './pages/Account.tsx';
 import Labels from './pages/Labels.tsx';
 import Transfer from './pages/Transfer.tsx';
+import Events from './pages/Events.tsx';
+import Event from './pages/Event.tsx';
 
 export default function App() {
   const { t } = useTranslation();
@@ -79,13 +82,9 @@ export default function App() {
           </NavLink>
           <NavLink to="/locations">{t('nav.locations')}</NavLink>
           <NavLink to="/low">{t('nav.low')}</NavLink>
-          <NavLink to="/labels">{t('nav.labels')}</NavLink>
-          <NavLink to="/data">{t('nav.csv')}</NavLink>
-          {session.user.role === 'admin' && <NavLink to="/users">{t('nav.users')}</NavLink>}
-          <NavLink to="/account" title={session.user.username}>
-            ⚙
-          </NavLink>
+          <NavLink to="/events">{t('nav.events')}</NavLink>
         </nav>
+        <AccountMenu onLogout={() => setUser(null)} />
       </header>
       <main>
         <Routes>
@@ -96,6 +95,8 @@ export default function App() {
           <Route path="/locations/:id/edit" element={<LocationEdit />} />
           <Route path="/items/new" element={<ItemNew />} />
           <Route path="/items/:id" element={<Item />} />
+          <Route path="/events" element={<Events />} />
+          <Route path="/events/:id" element={<Event />} />
           <Route path="/labels" element={<Labels />} />
           <Route path="/data" element={<Transfer />} />
           <Route path="/users" element={<Users />} />

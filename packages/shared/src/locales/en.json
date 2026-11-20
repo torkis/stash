@@ -41,7 +41,10 @@
       "notEnoughStock": "only {{quantity}} in stock"
     },
     "event": {
-      "notFound": "no such event"
+      "notFound": "no such event",
+      "nameRequired": "the event name is required",
+      "nameTaken": "an event with this name already exists: {{name}}",
+      "forbidden": "only the event's creator or an admin may change it"
     },
     "field": {
       "unknown": "unknown field",
@@ -111,9 +114,12 @@
       "locations": "Locations",
       "low": "Low stock",
       "labels": "Labels",
-      "csv": "CSV",
       "users": "Accounts",
-      "scan": "Scan QR code"
+      "scan": "Scan QR code",
+      "events": "Events",
+      "account": "Account: {{user}}",
+      "settings": "Settings",
+      "csvLong": "CSV import / export"
     },
     "login": {
       "username": "Username",
@@ -200,6 +206,31 @@
         "move": "moved",
         "create": "created"
       }
+    },
+    "events": {
+      "title": "Events",
+      "new": "New event",
+      "intro": "An event groups the stock movements that belong together, e.g. building a board. Name the event when changing stock; a new name creates it.",
+      "name": "Name",
+      "note": "Note",
+      "search": "Search events",
+      "movementCount_one": "{{count}} movement",
+      "movementCount_other": "{{count}} movements",
+      "none": "No events yet.",
+      "noResults": "No results."
+    },
+    "event": {
+      "created": "Created by {{user}}, {{date}}",
+      "itemCount_one": "{{count}} item",
+      "itemCount_other": "{{count}} items",
+      "taken_one": "{{count}} pc taken",
+      "taken_other": "{{count}} pcs taken",
+      "added_one": "{{count}} pc added",
+      "added_other": "{{count}} pcs added",
+      "items": "Items",
+      "movements": "Movements",
+      "empty": "No stock movements for this event yet.",
+      "confirmDelete": "Delete the event {{name}}? Its stock movements stay, without the event."
     },
     "fields": {
       "siPlaceholder": "e.g. 4k7, 100n, 2.2M"

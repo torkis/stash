@@ -141,6 +141,7 @@ export interface StockEvent {
   name: string;
   note: string | null;
   createdAt: string;
+  createdBy: string | null;
   movementCount: number;
   lastUsedAt: string;
 }
@@ -150,6 +151,9 @@ export interface StockEventDetail {
   name: string;
   note: string | null;
   createdAt: string;
+  createdBy: string | null;
+  /** The viewer may rename or delete it (admin or creator). */
+  canEdit: boolean;
   movements: Movement[];
 }
 

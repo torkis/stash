@@ -1,10 +1,10 @@
 // Stock changes, moves, the movement log and named events.
 
 import { nowIso, type Db } from '../db/database.ts';
-import { invalid, notFound, fieldError } from '../errors.ts';
+import { invalid, notFound, forbidden, fieldError } from '../errors.ts';
 import { visibleFilter, visibleLocationIds } from './access.ts';
 import type { Items } from './items.ts';
-import type { ItemDetail, Movement, StockEvent, StockEventDetail, Actor } from '@stash/shared/model';
+import { isAdmin, type ItemDetail, type Movement, type StockEvent, type StockEventDetail, type Actor } from '@stash/shared/model';
 
 export interface StockInput {
   /** Add (positive) or take (negative). */
@@ -15,6 +15,11 @@ export interface StockInput {
   /** Event name; reused if it exists (case-insensitive), created otherwise. */
   event?: string | null;
   eventId?: number | null;
+}
+
+export interface EventInput {
+  name?: string;
+  note?: string | null;
 }
 
 export interface MovementQuery {
@@ -41,25 +46,84 @@ export function createStock(db: Db, items: Items) {
     return Number(db.prepare('INSERT INTO stock_event (name, created_by) VALUES (?, ?)').run(name, user.id).lastInsertRowid);
   }
 
-  /** Recently used events (suggestions in the UI). */
+  /** Events, most recently used first (event page, suggestions in the stock dialog). */
   function events(_user: Actor, { q, limit = 30 }: { q?: string; limit?: number } = {}): StockEvent[] {
-    const where = q ? 'WHERE e.name LIKE ?' : '';
-    const params = q ? [`%${q}%`] : [];
+    const where = q ? 'WHERE e.name LIKE ? OR e.note LIKE ?' : '';
+    const params = q ? [`%${q}%`, `%${q}%`] : [];
     return db
       .prepare(
-        `SELECT e.id, e.name, e.note, e.created_at AS createdAt,
+        `SELECT e.id, e.name, e.note, e.created_at AS createdAt, u.username AS createdBy,
                 COUNT(m.id) AS movementCount, COALESCE(MAX(m.created_at), e.created_at) AS lastUsedAt
-         FROM stock_event e LEFT JOIN stock_movement m ON m.event_id = e.id
-         ${where} GROUP BY e.id ORDER BY lastUsedAt DESC LIMIT ?`,
+         FROM stock_event e LEFT JOIN stock_movement m ON m.event_id = e.id LEFT JOIN user u ON u.id = e.created_by
+         ${where} GROUP BY e.id ORDER BY lastUsedAt DESC, e.id DESC LIMIT ?`,
       )
-      .all(...params, Math.min(Number(limit) || 30, 200)) as StockEvent[];
+      .all(...params, Math.min(Number(limit) || 30, 500)) as StockEvent[];
   }
 
-  function getEvent(user: Actor, id: number): StockEventDetail {
-    const e = db.prepare('SELECT id, name, note, created_at AS createdAt FROM stock_event WHERE id = ?').get(id) as
-      Omit<StockEventDetail, 'movements'> | undefined;
+  interface EventRow {
+    id: number;
+    name: string;
+    note: string | null;
+    createdAt: string;
+    createdById: number | null;
+    createdBy: string | null;
+  }
+
+  function eventRow(id: number): EventRow {
+    const e = db
+      .prepare(
+        `SELECT e.id, e.name, e.note, e.created_at AS createdAt, e.created_by AS createdById, u.username AS createdBy
+         FROM stock_event e LEFT JOIN user u ON u.id = e.created_by WHERE e.id = ?`,
+      )
+      .get(id) as EventRow | undefined;
     if (!e) throw notFound('event.notFound');
-    return { ...e, movements: movements(user, { eventId: id, limit: 1000 }) };
+    return e;
+  }
+
+  /** Admins and the creator may rename or delete an event. */
+  const canEdit = (user: Actor, e: EventRow) => isAdmin(user) || e.createdById === user.id;
+
+  function getEvent(user: Actor, id: number): StockEventDetail {
+    const row = eventRow(id);
+    const { createdById: _, ...e } = row;
+    return { ...e, canEdit: canEdit(user, row), movements: movements(user, { eventId: id, limit: 1000 }) };
+  }
+
+  /** Validated, trimmed name; must be unique (case-insensitive). */
+  function eventName(name: unknown, exceptId?: number): string {
+    const n = String(name ?? '').trim();
+    if (!n) throw invalid('event.nameRequired', {}, [fieldError('name', 'event.nameRequired')]);
+    const dup = db.prepare('SELECT id FROM stock_event WHERE name = ? COLLATE NOCASE AND id != ?').get(n, exceptId ?? 0);
+    if (dup) throw invalid('event.nameTaken', { name: n }, [fieldError('name', 'event.nameTaken', { name: n })]);
+    return n;
+  }
+
+  function createEvent(user: Actor, { name, note }: EventInput): StockEventDetail {
+    const n = eventName(name);
+    const id = Number(
+      db.prepare('INSERT INTO stock_event (name, note, created_by) VALUES (?, ?, ?)').run(n, note?.trim() || null, user.id)
+        .lastInsertRowid,
+    );
+    return getEvent(user, id);
+  }
+
+  function updateEvent(user: Actor, id: number, { name, note }: EventInput): StockEventDetail {
+    const e = eventRow(id);
+    if (!canEdit(user, e)) throw forbidden('event.forbidden');
+    const n = name === undefined ? e.name : eventName(name, id);
+    const nt = note === undefined ? e.note : note?.trim() || null;
+    db.prepare('UPDATE stock_event SET name = ?, note = ? WHERE id = ?').run(n, nt, id);
+    return getEvent(user, id);
+  }
+
+  /** Deletes the event; its movements stay in the log without it. */
+  function deleteEvent(user: Actor, id: number): void {
+    const e = eventRow(id);
+    if (!canEdit(user, e)) throw forbidden('event.forbidden');
+    db.transaction(() => {
+      db.prepare('UPDATE stock_movement SET event_id = NULL WHERE event_id = ?').run(id);
+      db.prepare('DELETE FROM stock_event WHERE id = ?').run(id);
+    })();
   }
 
   function change(user: Actor, id: number, { delta, set, note, event, eventId }: StockInput = {}): ItemDetail {
@@ -143,5 +207,5 @@ export function createStock(db: Db, items: Items) {
       .all(...params, Math.min(Number(limit) || 100, 1000)) as Movement[];
   }
 
-  return { resolveEvent, events, getEvent, change, move, movements };
+  return { resolveEvent, events, getEvent, createEvent, updateEvent, deleteEvent, change, move, movements };
 }

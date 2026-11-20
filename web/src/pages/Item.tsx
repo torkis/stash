@@ -4,7 +4,7 @@ import { useParams, useNavigate } from 'react-router';
 import type { ItemDetail, Movement } from '@stash/shared/model';
 import { api, ApiError, errorText, type FieldError } from '../api.ts';
 import { Loading, Breadcrumb, StockControl } from '../components/common.tsx';
-import { fmtDate } from '../i18n.ts';
+import MovementList from '../components/MovementList.tsx';
 import ItemFields, { toFormValues, displayField, orderFields, type FormValues } from '../components/ItemFields.tsx';
 import { useApi } from '../hooks.ts';
 import { useSession } from '../session.ts';
@@ -141,26 +141,7 @@ export default function Item() {
       </div>
 
       <h3>{t('item.history')}</h3>
-      <ul className="list history">
-        {(history.data ?? []).map((m) => (
-          <li key={m.id} className="row">
-            <span className="row-main">
-              <span>
-                {t(`item.reason.${m.reason}`)}
-                {m.reason === 'move' ? `: ${locName(m.fromLocationId)} → ${locName(m.toLocationId)}` : ''}
-                {m.eventName && <span className="event"> · {m.eventName}</span>}
-                {m.note && <span className="muted"> · {m.note}</span>}
-              </span>
-              <span className="sub">
-                {fmtDate(m.createdAt)} · {m.user ?? '?'}
-              </span>
-            </span>
-            {m.reason !== 'move' && (
-              <span className={`delta ${m.delta < 0 ? 'neg' : 'pos'}`}>{m.delta > 0 ? `+${m.delta}` : m.delta}</span>
-            )}
-          </li>
-        ))}
-      </ul>
+      <MovementList movements={history.data ?? []} locName={locName} />
     </div>
   );
 }

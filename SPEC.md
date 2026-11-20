@@ -181,6 +181,10 @@ language's labels.
   Names are reused case-insensitively.
   - UI: tapping the quantity opens a dialog for take / add / stocktake with
     any amount, event and note.
+  - **Event page:** events by last use, searchable; an event can be created
+    up front. One event shows the net change per item and its movements.
+    Its creator or an admin may rename or delete it; deleting keeps the
+    movements, without the event.
   - **Later: BOM import.** An Altium BOM (CSV) creates an event; lines are
     matched to items by MPN or value+package, corrected by hand, then all
     takes are recorded at once.

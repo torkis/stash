@@ -41,7 +41,10 @@
       "notEnoughStock": "csak {{quantity}} db van"
     },
     "event": {
-      "notFound": "nincs ilyen esemény"
+      "notFound": "nincs ilyen esemény",
+      "nameRequired": "az esemény neve kötelező",
+      "nameTaken": "már van ilyen nevű esemény: {{name}}",
+      "forbidden": "az eseményt csak a létrehozója vagy admin módosíthatja"
     },
     "field": {
       "unknown": "ismeretlen mező",
@@ -111,9 +114,12 @@
       "locations": "Helyek",
       "low": "Fogyóban",
       "labels": "Címkék",
-      "csv": "CSV",
       "users": "Fiókok",
-      "scan": "QR-kód beolvasása"
+      "scan": "QR-kód beolvasása",
+      "events": "Események",
+      "account": "Fiók: {{user}}",
+      "settings": "Beállítások",
+      "csvLong": "CSV import / export"
     },
     "login": {
       "username": "Felhasználónév",
@@ -200,6 +206,31 @@
         "move": "áthelyezés",
         "create": "felvétel"
       }
+    },
+    "events": {
+      "title": "Események",
+      "new": "Új esemény",
+      "intro": "Az esemény összefogja a hozzá tartozó készletmozgásokat, pl. egy panel megépítését. Készletváltozásnál az esemény neve megadható; új név esetén magától létrejön.",
+      "name": "Név",
+      "note": "Megjegyzés",
+      "search": "Keresés az események között",
+      "movementCount_one": "{{count}} mozgás",
+      "movementCount_other": "{{count}} mozgás",
+      "none": "Még nincs esemény.",
+      "noResults": "Nincs találat."
+    },
+    "event": {
+      "created": "Létrehozta: {{user}}, {{date}}",
+      "itemCount_one": "{{count}} tétel",
+      "itemCount_other": "{{count}} tétel",
+      "taken_one": "{{count}} db elvéve",
+      "taken_other": "{{count}} db elvéve",
+      "added_one": "{{count}} db hozzáadva",
+      "added_other": "{{count}} db hozzáadva",
+      "items": "Tételek",
+      "movements": "Mozgások",
+      "empty": "Ehhez az eseményhez még nincs készletmozgás.",
+      "confirmDelete": "Törlöd az eseményt: {{name}}? A készletmozgások megmaradnak, csak esemény nélkül."
     },
     "fields": {
       "siPlaceholder": "pl. 4k7, 100n, 2.2M"

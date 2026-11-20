@@ -130,6 +130,31 @@ test('locations, access, items, stock, search, events', async () => {
   assert.equal(events[0].movementCount, 2);
   const ev = (await req('anna', 'GET', `/api/events/${events[0].id}`)).body;
   assert.deepEqual(ev.movements.map((m: { delta: number }) => m.delta).sort(), [-10, -2]);
+  assert.equal(ev.createdBy, 'anna');
+  assert.equal(ev.canEdit, true);
+
+  // events can be created up front, renamed by their creator or an admin, and deleted
+  const planned = await req('admin', 'POST', '/api/events', { name: '  Erősítő  ', note: 'v2 panel' });
+  assert.equal(planned.body.name, 'Erősítő');
+  assert.equal(planned.body.canEdit, true);
+  assert.equal((await req('admin', 'POST', '/api/events', { name: 'erősítő' })).body.error.code, 'event.nameTaken');
+  assert.equal((await req('admin', 'POST', '/api/events', { name: ' ' })).body.error.code, 'event.nameRequired');
+  assert.equal((await req('anna', 'GET', `/api/events/${planned.body.id}`)).body.canEdit, false);
+  assert.equal((await req('anna', 'PATCH', `/api/events/${planned.body.id}`, { name: 'x' })).status, 403);
+  assert.equal(
+    (await req('anna', 'PATCH', `/api/events/${ev.id}`, { name: 'TÁPEGYSÉG v1' })).body.name,
+    'TÁPEGYSÉG v1', // the same name in other case is not a clash with itself
+  );
+  assert.equal((await req('admin', 'PATCH', `/api/events/${ev.id}`, { name: 'Erősítő' })).body.error.code, 'event.nameTaken');
+  const renamed = await req('admin', 'PATCH', `/api/events/${ev.id}`, { name: 'Tápegység v1.1', note: null });
+  assert.equal(renamed.body.name, 'Tápegység v1.1');
+  assert.equal((await req('anna', 'GET', '/api/events?q=erős')).body.length, 1);
+  assert.equal((await req('anna', 'DELETE', `/api/events/${planned.body.id}`)).status, 403);
+  assert.equal((await req('admin', 'DELETE', `/api/events/${ev.id}`)).status, 200);
+  assert.equal((await req('anna', 'GET', `/api/events/${ev.id}`)).status, 404);
+  const afterDelete = (await req('anna', 'GET', `/api/items/${r.body.id}/movements`)).body as Array<{ eventId: number | null }>;
+  assert.ok(afterDelete.length >= 2 && afterDelete.every((m) => m.eventId === null)); // movements stay, without the event
+  assert.equal((await req('admin', 'DELETE', `/api/events/${planned.body.id}`)).status, 200);
   await req('anna', 'POST', `/api/items/${r.body.id}/stock`, { set: 40 });
 
   // search in several notations, respecting visibility
