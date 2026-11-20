@@ -59,6 +59,11 @@
       "revertShort": "nem vonható vissza: {{title}} – csak {{quantity}} db van, {{need}} db kellene",
       "reversalLinked": "visszavont eseményt és visszavonást nem lehet törölni"
     },
+    "shopping": {
+      "notFound": "nincs ilyen bevásárlólista-tétel",
+      "textRequired": "a megnevezés kötelező",
+      "quantityInvalid": "a darabszám legalább 1 legyen"
+    },
     "bom": {
       "unknownFormat": "ismeretlen BOM-formátum: nem találok jelölő (Designator/Reference/Part) és érték (Comment/Value) oszlopot",
       "boardsInvalid": "a panelszám 1 és 10000 között legyen",
@@ -118,6 +123,10 @@
       "yes": "igen",
       "no": "nem",
       "empty": "—"
+    },
+    "stocktake": {
+      "eventName": "Leltár: {{location}}, {{date}}",
+      "notHere": "{{title}} nem ezen a helyen van"
     }
   },
   "web": {
@@ -148,7 +157,8 @@
       "settings": "Beállítások",
       "csvLong": "CSV import / export",
       "scanShort": "Beolvasás",
-      "main": "Fő menü"
+      "main": "Fő menü",
+      "shopping": "Bevásárlás"
     },
     "login": {
       "username": "Felhasználónév",
@@ -287,6 +297,30 @@
       "movementCount_other": "{{count}} mozgás",
       "none": "Még nincs esemény.",
       "noResults": "Nincs találat."
+    },
+    "shopping": {
+      "title": "Bevásárlás",
+      "csv": "CSV export",
+      "textPlaceholder": "Mit kell venni? pl. S1M dióda SMA",
+      "quantity": "Darab",
+      "supplier": "Hol (pl. Lomex)",
+      "add": "Hozzáadás",
+      "toBuy": "Beszerzendő",
+      "empty": "A lista üres.",
+      "noSupplier": "Beszerzési hely nélkül",
+      "done": "Megvéve",
+      "clearDone": "Kipipáltak törlése",
+      "low": "Fogyóban",
+      "lowLine": "van {{quantity}}, minimum {{min}}",
+      "onList": "listán",
+      "addNeed_one": "+{{count}} listára",
+      "addNeed_other": "+{{count}} listára",
+      "bought": "Megvéve",
+      "inStock": "készleten {{count}} ({{location}})",
+      "addTitle": "Bevásárlólistára",
+      "addLabel": "Darabszám",
+      "addToList": "Bevásárlólistára",
+      "added": "Felkerült a bevásárlólistára."
     },
     "event": {
       "created": "Létrehozta: {{user}}, {{date}}",
@@ -432,6 +466,19 @@
         "unchanged": "változatlan",
         "error": "hibás"
       }
+    },
+    "stocktake": {
+      "start": "Leltár",
+      "title": "Leltár",
+      "intro": "Írd be, amennyit ténylegesen számoltál. Csak a változások kerülnek könyvelésre, egy leltár-eseményben.",
+      "changes_one": "{{count}} változás",
+      "changes_other": "{{count}} változás",
+      "noChanges": "Nincs eltérés",
+      "book": "Leltár könyvelése",
+      "saved": "A leltár elmentve: {{count}} tétel javítva.",
+      "nothingChanged": "Minden darabszám egyezett, nem volt mit könyvelni.",
+      "counted": "számolt",
+      "was": "volt {{count}}"
     }
   }
 }

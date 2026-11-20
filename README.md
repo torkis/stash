@@ -182,7 +182,8 @@ covers it. A booked event can be reverted from its page (or with the
 The steps are made for an AI assistant: `/api/mcp` is an MCP server
 (Streamable HTTP) with tools to search the stock, analyze a BOM, plan and book
 it (`bom_build`: one step from BOM text to a plan, asking only about
-undecided lines), and change stock. Create an API token under ⚙ → **API tokens** (allow
+undecided lines), create, update and move items (e.g. recording a
+purchase from an invoice), keep the shopping list, and change stock. Create an API token under ⚙ → **API tokens** (allow
 changes for booking), then in Claude Code:
 
 ```sh
@@ -208,6 +209,8 @@ filtered by the user's visibility. Errors are `{ error: { code, message, params 
 | `POST /api/items/:id/move` `{locationId}` | move |
 | `GET /api/items/:id/movements` · `/api/locations/:id/movements` (`subtree`, `reason`, `since`, `limit`, `offset`) | history |
 | `GET /api/overview` | home page: counts, low stock, recent movements and events |
+| `GET/POST /api/shopping` · `PATCH/DELETE /api/shopping/:id` · `POST /api/shopping/clear-done` · `GET /api/export/shopping.csv` | shopping list (entries + low-stock items) |
+| `POST /api/locations/:id/stocktake` `{counts: [{itemId, quantity}]}` | stocktake of a location: differences as one event |
 | `GET/POST /api/events` · `GET/PATCH/DELETE /api/events/:id` | events (rename/delete: creator or admin) |
 | `POST /api/events/:id/revert` | gives back all stock changes of an event in a new event (once; creator or admin) |
 | `GET /api/export/items.csv?q=&type=&low=` · `GET /api/export/locations.csv` | CSV export |

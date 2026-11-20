@@ -4,14 +4,16 @@ import { useTranslation } from 'react-i18next';
 import type { Item, LocationDetail } from '@stash/shared/model';
 import { Loading, Breadcrumb, ItemList } from '../components/common.tsx';
 import LocationHistory from '../components/LocationHistory.tsx';
+import Stocktake from '../components/Stocktake.tsx';
 import { useApi } from '../hooks.ts';
 import { useSession } from '../session.ts';
 
 export default function Location({ id }: { id: number }) {
   const { t } = useTranslation();
   const { user, typeMap } = useSession();
-  const { data: loc, error, setData } = useApi<LocationDetail>(`/locations/${id}`);
+  const { data: loc, error, setData, reload } = useApi<LocationDetail>(`/locations/${id}`);
   const [showHistory, setShowHistory] = useState(false);
+  const [counting, setCounting] = useState(false);
   if (!loc) return <Loading error={error} />;
 
   const replaceItem = (it: Item) => setData({ ...loc, items: loc.items.map((x) => (x.id === it.id ? { ...x, ...it } : x)) });
@@ -31,6 +33,7 @@ export default function Location({ id }: { id: number }) {
               {t('location.newItem')}
             </Link>
           )}
+          {loc.items.length > 0 && !counting && <button onClick={() => setCounting(true)}>{t('stocktake.start')}</button>}
           <Link className="button" to={`/labels?ids=${loc.id}`}>
             {t('location.label')}
           </Link>
@@ -61,7 +64,19 @@ export default function Location({ id }: { id: number }) {
         </ul>
       )}
 
-      <ItemList items={loc.items} onItemChange={replaceItem} />
+      {counting ? (
+        <Stocktake
+          key={loc.id}
+          locationId={loc.id}
+          items={loc.items}
+          onDone={() => {
+            setCounting(false);
+            void reload();
+          }}
+        />
+      ) : (
+        <ItemList items={loc.items} onItemChange={replaceItem} />
+      )}
       {!loc.items.length && !loc.children.length && <div className="empty">{t('location.empty')}</div>}
 
       <h3>

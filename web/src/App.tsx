@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Routes, Route, Link, NavLink, useParams, useNavigate } from 'react-router';
+import { Routes, Route, Link, NavLink, Navigate, useParams, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { Actor, TypeInfo } from '@stash/shared/model';
 import { api, setUnauthorizedHandler } from './api.ts';
 import { applyLocale, setCurrency } from './i18n.ts';
 import { SessionContext, type AppConfig } from './session.ts';
-import { EventsIcon, LocationsIcon, LowStockIcon, ScanIcon, SearchIcon } from './components/icons.tsx';
+import { EventsIcon, LocationsIcon, CartIcon, ScanIcon, SearchIcon } from './components/icons.tsx';
 import AccountMenu from './components/AccountMenu.tsx';
 import Logo from './components/Logo.tsx';
 import { DialogProvider } from './components/Dialog.tsx';
@@ -22,6 +22,7 @@ import Account from './pages/Account.tsx';
 import Labels from './pages/Labels.tsx';
 import Transfer from './pages/Transfer.tsx';
 import Events from './pages/Events.tsx';
+import Shopping from './pages/Shopping.tsx';
 import Event from './pages/Event.tsx';
 
 export default function App() {
@@ -85,7 +86,7 @@ export default function App() {
               {t('nav.search')}
             </NavLink>
             <NavLink to="/locations">{t('nav.locations')}</NavLink>
-            <NavLink to="/low">{t('nav.low')}</NavLink>
+            <NavLink to="/shopping">{t('nav.shopping')}</NavLink>
             <NavLink to="/events">{t('nav.events')}</NavLink>
           </nav>
           <AccountMenu onLogout={() => setUser(null)} />
@@ -106,9 +107,9 @@ export default function App() {
             </span>
             <span>{t('nav.scanShort')}</span>
           </button>
-          <NavLink to="/low">
-            <LowStockIcon />
-            <span>{t('nav.low')}</span>
+          <NavLink to="/shopping">
+            <CartIcon />
+            <span>{t('nav.shopping')}</span>
           </NavLink>
           <NavLink to="/events">
             <EventsIcon />
@@ -118,7 +119,8 @@ export default function App() {
         <main>
           <Routes>
             <Route path="/" element={<Search />} />
-            <Route path="/low" element={<Search low />} />
+            <Route path="/shopping" element={<Shopping />} />
+            <Route path="/low" element={<Navigate to="/shopping" replace />} />
             <Route path="/locations" element={<Locations />} />
             <Route path="/locations/new" element={<LocationEdit />} />
             <Route path="/locations/:id/edit" element={<LocationEdit />} />

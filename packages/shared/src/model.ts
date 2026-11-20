@@ -167,6 +167,30 @@ export interface StockEventDetail {
   movements: Movement[];
 }
 
+/** A line on the shopping list. */
+export interface ShoppingEntry {
+  id: number;
+  /** Linked stock item, if any (its title, location and quantity). */
+  item: { id: number; title: string; quantity: number; location: string } | null;
+  text: string;
+  quantity: number;
+  supplier: string | null;
+  note: string | null;
+  /** Where it comes from, e.g. a board build. */
+  source: string | null;
+  createdBy: string | null;
+  createdAt: string;
+  /** Bought (checked off). */
+  doneAt: string | null;
+}
+
+export interface ShoppingList {
+  /** Open entries first, then the ones checked off in the last 30 days. */
+  entries: ShoppingEntry[];
+  /** Items below their minimum stock (not stored, always current). */
+  low: ItemWithLocation[];
+}
+
 /** One line of a BOM, whatever tool exported it. */
 export interface BomLine {
   /** Row in the file (1-based), for messages. */

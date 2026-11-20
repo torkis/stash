@@ -24,6 +24,7 @@ import { overviewRoutes } from './routes/overview.ts';
 import { tokenRoutes } from './routes/tokens.ts';
 import { bomRoutes } from './routes/bom.ts';
 import { mcpRoutes } from './routes/mcp.ts';
+import { shoppingRoutes } from './routes/shopping.ts';
 import { transferRoutes } from './routes/transfer.ts';
 
 declare module 'fastify' {
@@ -113,6 +114,7 @@ export function buildApp(services: Services, config: AppConfig = {}): App {
       tokenRoutes(api as App, ctx);
       bomRoutes(api as App, ctx);
       mcpRoutes(api as App, ctx);
+      shoppingRoutes(api as App, ctx);
       transferRoutes(api as App, ctx);
       api.all('/*', async (req, reply) => reply.code(404).send(errorBody(req.locale, 'common.notFound')));
     },

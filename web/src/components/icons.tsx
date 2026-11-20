@@ -98,6 +98,16 @@ export function LocationsIcon() {
   );
 }
 
+export function CartIcon() {
+  return (
+    <svg {...iconProps} width={22} height={22}>
+      <circle cx="9" cy="20" r="1.5" />
+      <circle cx="18" cy="20" r="1.5" />
+      <path d="M2 3h3l2.6 12.2a2 2 0 0 0 2 1.6h8.2a2 2 0 0 0 2-1.5L22 7H6" />
+    </svg>
+  );
+}
+
 export function LowStockIcon() {
   return (
     <svg {...iconProps} width={22} height={22}>

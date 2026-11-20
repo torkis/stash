@@ -64,6 +64,25 @@ export default function Item() {
     }
   };
 
+  const addToShopping = async () => {
+    const need = item.minStock !== null ? Math.max(1, item.minStock - item.quantity) : 1;
+    const value = await dialog.prompt({
+      title: t('shopping.addTitle'),
+      subject: item.title,
+      label: t('shopping.addLabel'),
+      confirmLabel: t('shopping.add'),
+      initial: String(need),
+      inputMode: 'numeric',
+    });
+    if (!value) return;
+    try {
+      await api.post('/shopping', { itemId: item.id, quantity: value });
+      await dialog.alert(t('shopping.added'), t('shopping.addTitle'));
+    } catch (err) {
+      await dialog.alert(errorText(err));
+    }
+  };
+
   const remove = async () => {
     const ok = await dialog.confirm({
       title: t('item.deleteTitle'),
@@ -152,6 +171,7 @@ export default function Item() {
             <button onClick={() => setMoving((m) => !m)} aria-expanded={moving}>
               {t('item.moveEllipsis')}
             </button>
+            <button onClick={() => void addToShopping()}>{t('shopping.addToList')}</button>
             <button className="danger push-right" onClick={remove}>
               {t('common.delete')}
             </button>

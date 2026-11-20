@@ -203,7 +203,13 @@ language's labels.
     -> item / manual / skip). A plan for N boards writes nothing; booking needs
     its id. Made for an AI assistant through the MCP endpoint (`/api/mcp`,
     API tokens); see the README.
-- **Low stock:** items with `quantity < min_stock`; doubles as a shopping list.
+- **Low stock:** items with `quantity < min_stock`.
+- **Shopping list** (`shopping_item`): entries linked to an item or free text
+  (parts not in the stock yet, e.g. from a board build), with quantity,
+  supplier, source; checked off when bought. The page shows them grouped by
+  supplier next to the low-stock items; CSV export of both.
+- **Stocktake:** on a location, every item's counted quantity (prefilled);
+  only the differences are booked as corrections in one event.
 - Items are not deleted when they run out; deleting one by hand also deletes
   its history.
 
@@ -262,6 +268,7 @@ stock_event(id, name UNIQUE NOCASE, note, created_by, created_at, reverts_event_
 stock_movement(id, item_id, delta, reason, from_location_id, to_location_id, note, user_id, event_id, created_at)
 api_token(id, user_id, name, token_hash UNIQUE, prefix, can_write, created_at, last_used_at)
 bom_match(key PK = comment|footprint, action item|manual|skip, item_id, updated_by, updated_at)
+shopping_item(id, item_id, text, quantity, supplier, note, source, created_by, created_at, done_at)
 item_fts (FTS5: title, body = type names + field values; SI values in several forms: 470, 4.7k, 4k7, 4.7kΩ, 4700u)
 ```
 

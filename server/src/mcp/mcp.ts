@@ -26,7 +26,17 @@ BOM workflow (building PCBs) – keep the user in the loop, but keep it short:
 4. Show the plan (takes, shortages, manual reminders, skipped lines) and only after the user explicitly approves, bom_commit.
    Manual connectors can be booked afterwards with stock_change into the same event.
 5. A booked event can be undone with revert_event (after the user asks): a new event gives every stock change back.
-bom_analyze + bom_plan are the same steps separately, when you need every line in detail.`;
+6. Offer to put the parts still to buy (and any shortages) on the shopping list with shopping_add.
+bom_analyze + bom_plan are the same steps separately, when you need every line in detail.
+
+Recording a purchase (invoice, order confirmation, a list from the user):
+1. For every line search_items (part number, value + package). Read the catalog with list_types and the locations
+   with list_locations (holds = types allowed there) for parts that are new.
+2. Show the user one table first: lines matched to existing items (+ quantity), new items with their type, fields and
+   location, anything unclear. Fill fields from the invoice and your own knowledge (package, rating, manufacturer, mpn).
+3. After the user approves: stock_change (delta = received pieces) for existing items and create_item for new ones,
+   all into one event named after the purchase (e.g. "Lomex 2026-11-20 #12345").
+4. Offer to check off the matching shopping list entries (shopping_list); the user does it on the Shopping page.`;
 
 const text = (value: unknown) => ({ content: [{ type: 'text' as const, text: JSON.stringify(value, null, 1) }] });
 
@@ -167,7 +177,9 @@ export function createMcpServer(s: Services, user: Actor, canWrite: boolean): Mc
     'list_locations',
     {
       title: 'Locations',
-      description: 'All locations the user can see: id, path, short name, allowed types, item count.',
+      description:
+        'All locations the user can see: id, path, short name, item count, and the types they hold ' +
+        '(an item fits where its type or one of its ancestors is listed).',
       inputSchema: {},
       annotations: readOnly,
     },
@@ -181,6 +193,8 @@ export function createMcpServer(s: Services, user: Actor, canWrite: boolean): Mc
             path: s.locations.path(l.id),
             shortName: 'shortName' in l && l.shortName ? oneLine(l.shortName) : null,
             itemCount: 'itemCount' in l ? l.itemCount : 0,
+            // types that may be placed here (inherited from the parents if not set)
+            holds: s.locations.effectiveAllowedTypes(l.id),
           })),
       ),
   );
@@ -350,6 +364,177 @@ export function createMcpServer(s: Services, user: Actor, canWrite: boolean): Mc
       annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
     async ({ id }) => run(true, () => s.stock.revertEvent(user, id)),
+  );
+
+  server.registerTool(
+    'shopping_list',
+    {
+      title: 'Shopping list',
+      description: 'The open shopping list entries and the items below their minimum stock.',
+      inputSchema: {},
+      annotations: readOnly,
+    },
+    async () =>
+      run(false, () => {
+        const l = s.shopping.list(user);
+        return {
+          entries: l.entries
+            .filter((e) => !e.doneAt)
+            .map((e) => ({
+              id: e.id,
+              text: e.text,
+              quantity: e.quantity,
+              itemId: e.item?.id ?? null,
+              supplier: e.supplier,
+              note: e.note,
+              source: e.source,
+            })),
+          low: l.low.map((i) => ({
+            id: i.id,
+            title: i.title,
+            quantity: i.quantity,
+            minStock: i.minStock,
+            supplier: i.data.supplier ?? null,
+          })),
+        };
+      }),
+  );
+
+  server.registerTool(
+    'shopping_add',
+    {
+      title: 'Add to the shopping list',
+      description:
+        'Puts parts on the shopping list: a stock item (item_id) or free text for parts not in the stock yet ' +
+        '(e.g. "S1M dióda SMA"), with the quantity, supplier and where it comes from (e.g. the board build). ' +
+        'E.g. after a BOM, the missing parts and the shortages. Ask the user first.',
+      inputSchema: {
+        entries: z.array(
+          z.object({
+            text: z.string().optional().describe('required without item_id'),
+            item_id: z.number().int().optional(),
+            quantity: z.number().int().min(1),
+            supplier: z.string().optional(),
+            note: z.string().optional(),
+            source: z.string().optional(),
+          }),
+        ),
+      },
+      annotations: { destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    },
+    async ({ entries }) =>
+      run(true, () => {
+        const added = s.db.transaction(() => entries.map((e) => s.shopping.add(user, { ...e, itemId: e.item_id })))();
+        return { added: added.map((e) => ({ id: e.id, text: e.text, quantity: e.quantity })) };
+      }),
+  );
+
+  server.registerTool(
+    'list_types',
+    {
+      title: 'Item types',
+      description:
+        'The item type catalog. Without a name: every usable type with its parent and field keys. ' +
+        'With a name: that type in full – fields with type, unit, required, enum values and suggestions (keys with labels).',
+      inputSchema: { name: z.string().optional().describe('type name, e.g. "SMD Resistor"') },
+      annotations: readOnly,
+    },
+    async ({ name }) =>
+      run(false, () => {
+        const all = s.catalog.toJSON(user.lang);
+        if (!name)
+          return all
+            .filter((t) => !t.abstract)
+            .map((t) => ({ name: t.name, label: t.label, parent: t.parent, fields: t.fields.map((f) => f.key) }));
+        const t = all.find((x) => x.name.toLowerCase() === name.toLowerCase());
+        if (!t) throw new AppError(404, 'import.typeUnknown', { type: name });
+        return {
+          name: t.name,
+          label: t.label,
+          ancestors: t.ancestors,
+          abstract: t.abstract,
+          title: t.title,
+          minStock: t.minStock,
+          fields: t.fields.map((f) => ({
+            key: f.key,
+            label: f.label,
+            type: f.type,
+            unit: f.unit,
+            required: f.required || undefined,
+            default: f.default,
+            values: f.values ? Object.entries(f.valueLabels ?? {}).map(([k, v]) => `${k} (${v})`) : undefined,
+            suggestions: f.suggestions
+              ? Object.entries(f.valueLabels ?? {}).map(([k, v]) => (k === v ? k : `${k} (${v})`))
+              : undefined,
+          })),
+        };
+      }),
+  );
+
+  server.registerTool(
+    'create_item',
+    {
+      title: 'Create an item',
+      description:
+        'A new stock item: a concrete type (list_types), a location that holds it (list_locations), the quantity and the fields ' +
+        '(SI values like "4k7", "100n"; enum keys; numbers). The opening quantity can go into an event (e.g. a purchase). ' +
+        'Search first so that nothing is created twice; ask the user before creating.',
+      inputSchema: {
+        type: z.string(),
+        location_id: z.number().int(),
+        quantity: z.number().int().min(0),
+        data: z.record(z.string(), z.unknown()).describe('field key -> value'),
+        min_stock: z.number().int().min(0).nullable().optional(),
+        event: z.string().optional().describe('event name; created if new'),
+        note: z.string().optional(),
+      },
+      annotations: { destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    },
+    async ({ type, location_id, quantity, data, min_stock, event, note }) =>
+      run(true, () => {
+        const eventId = event ? s.stock.resolveEvent(user, { event }) : null;
+        const it = s.items.create(user, { type, locationId: location_id, quantity, data, minStock: min_stock, note }, eventId);
+        return { ...item(it), path: it.path.map((p) => oneLine(p.name)).join(' / ') };
+      }),
+  );
+
+  server.registerTool(
+    'update_item',
+    {
+      title: 'Update an item',
+      description:
+        'Changes fields of an item: the given keys are set, null removes a field, others stay. ' +
+        'Also the type or the minimum stock. Quantity changes go through stock_change. Ask the user first.',
+      inputSchema: {
+        id: z.number().int(),
+        data: z.record(z.string(), z.unknown()).optional().describe('field key -> new value, null to remove'),
+        type: z.string().optional(),
+        min_stock: z.number().int().min(0).nullable().optional(),
+      },
+      annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    async ({ id, data, type, min_stock }) =>
+      run(true, () => {
+        const current = s.items.get(user, id);
+        const merged = { ...current.data };
+        for (const [k, v] of Object.entries(data ?? {})) {
+          if (v === null) delete merged[k];
+          else merged[k] = v;
+        }
+        const it = s.items.update(user, id, { data: merged, type, minStock: min_stock });
+        return item(it);
+      }),
+  );
+
+  server.registerTool(
+    'move_item',
+    {
+      title: 'Move an item',
+      description: 'Moves an item to another location that holds its type. Ask the user first.',
+      inputSchema: { id: z.number().int(), location_id: z.number().int(), note: z.string().optional() },
+      annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    async ({ id, location_id, note }) => run(true, () => item(s.stock.move(user, id, { locationId: location_id, note }))),
   );
 
   server.registerTool(

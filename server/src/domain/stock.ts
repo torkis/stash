@@ -306,5 +306,59 @@ export function createStock(db: Db, items: Items) {
       ) as Movement[];
   }
 
-  return { resolveEvent, events, getEvent, createEvent, updateEvent, deleteEvent, revertEvent, change, move, movements };
+  /**
+   * Stocktake of one location: the counted quantities of its items; the ones
+   * that differ are recorded as corrections in one event ("Leltár: <location>, <date>").
+   * Returns the event, or null if every count matched.
+   */
+  function stocktake(
+    user: Actor,
+    locationId: number,
+    { counts, event }: { counts: Array<{ itemId: number; quantity: number }>; event?: string | null },
+  ): StockEventDetail | null {
+    const rows = counts.map((c) => {
+      const r = items.getRow(user, Number(c.itemId));
+      if (r.location_id !== locationId) throw invalid('stocktake.notHere', { title: r.title });
+      const q = Number(c.quantity);
+      if (!Number.isInteger(q) || q < 0)
+        throw invalid('item.quantityInvalid', {}, [fieldError(String(r.id), 'item.quantityInvalid')]);
+      return { r, q };
+    });
+    const changed = rows.filter(({ r, q }) => r.quantity !== q);
+    if (!changed.length) return null;
+    let id = 0;
+    db.transaction(() => {
+      const loc = db.prepare('SELECT name, short_name FROM location WHERE id = ?').get(locationId) as {
+        name: string;
+        short_name: string | null;
+      };
+      const base =
+        String(event ?? '').trim() ||
+        message(
+          'stocktake.eventName',
+          { location: (loc.short_name || loc.name).replace(/\n/g, ' '), date: new Date().toLocaleDateString('sv-SE') }, // local YYYY-MM-DD (TZ)
+          user.lang,
+        );
+      let name = base;
+      for (let n = 2; db.prepare('SELECT 1 FROM stock_event WHERE name = ? COLLATE NOCASE').get(name); n++)
+        name = `${base} (${n})`;
+      id = Number(db.prepare('INSERT INTO stock_event (name, created_by) VALUES (?, ?)').run(name, user.id).lastInsertRowid);
+      for (const { r, q } of changed) change(user, r.id, { set: q, eventId: id });
+    })();
+    return getEvent(user, id);
+  }
+
+  return {
+    resolveEvent,
+    events,
+    getEvent,
+    createEvent,
+    updateEvent,
+    deleteEvent,
+    revertEvent,
+    stocktake,
+    change,
+    move,
+    movements,
+  };
 }

@@ -32,13 +32,16 @@ export interface PromptOptions extends ConfirmOptions {
   label: string;
   inputType?: 'text' | 'password';
   minLength?: number;
+  /** Prefilled value. */
+  initial?: string;
+  inputMode?: 'text' | 'numeric';
 }
 
 interface Request extends ConfirmOptions {
   /** Only an OK button. */
   alert?: boolean;
   /** Asks for a value. */
-  input?: Pick<PromptOptions, 'label' | 'inputType' | 'minLength'>;
+  input?: Pick<PromptOptions, 'label' | 'inputType' | 'minLength' | 'initial' | 'inputMode'>;
   /** false: cancelled; string: the entered value (prompt); true: confirmed. */
   resolve: (result: boolean | string) => void;
 }
@@ -68,11 +71,11 @@ export function DialogProvider({ children }: { children: ReactNode }) {
     [],
   );
   const prompt = useCallback(
-    ({ label, inputType, minLength, ...options }: PromptOptions) =>
+    ({ label, inputType, minLength, initial, inputMode, ...options }: PromptOptions) =>
       new Promise<string | null>((resolve) =>
         setRequest({
           ...options,
-          input: { label, inputType, minLength },
+          input: { label, inputType, minLength, initial, inputMode },
           resolve: (r) => resolve(typeof r === 'string' ? r : null),
         }),
       ),
@@ -106,7 +109,7 @@ function DialogBox({ request: r, onClose }: { request: Request; onClose: (result
   const confirmRef = useRef<HTMLButtonElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const [value, setValue] = useState('');
+  const [value, setValue] = useState(r.input?.initial ?? '');
 
   useEffect(() => {
     ref.current?.showModal();
@@ -146,6 +149,7 @@ function DialogBox({ request: r, onClose }: { request: Request; onClose: (result
               value={value}
               onChange={(e) => setValue(e.target.value)}
               minLength={r.input.minLength}
+              inputMode={r.input.inputMode}
               autoComplete={r.input.inputType === 'password' ? 'new-password' : 'off'}
               required
             />

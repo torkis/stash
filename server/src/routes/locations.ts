@@ -34,6 +34,23 @@ export function locationRoutes(app: App, { services: s }: RouteContext): void {
     async (req) => s.locations.setAccess(req.user, req.params.id, req.body.userIds),
   );
 
+  app.post(
+    '/locations/:id/stocktake',
+    {
+      schema: {
+        params: IdParams,
+        body: Type.Object({
+          counts: Type.Array(Type.Object({ itemId: Type.Integer(), quantity: Type.Integer({ minimum: 0 }) })),
+          event: Type.Optional(Nullable(Type.String({ maxLength: 200 }))),
+        }),
+      },
+    },
+    async (req) => {
+      s.locations.get(req.user, req.params.id); // visibility check
+      return { event: s.stock.stocktake(req.user, req.params.id, req.body) };
+    },
+  );
+
   app.get(
     '/locations/:id/movements',
     {

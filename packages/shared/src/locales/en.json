@@ -59,6 +59,11 @@
       "revertShort": "cannot revert: {{title}} – only {{quantity}} left, {{need}} needed",
       "reversalLinked": "a reverted event and its reversal cannot be deleted"
     },
+    "shopping": {
+      "notFound": "no such shopping list entry",
+      "textRequired": "the name is required",
+      "quantityInvalid": "the quantity must be at least 1"
+    },
     "bom": {
       "unknownFormat": "unknown BOM format: no designator (Designator/Reference/Part) and value (Comment/Value) columns",
       "boardsInvalid": "the number of boards must be between 1 and 10000",
@@ -118,6 +123,10 @@
       "yes": "yes",
       "no": "no",
       "empty": "—"
+    },
+    "stocktake": {
+      "eventName": "Stocktake: {{location}}, {{date}}",
+      "notHere": "{{title}} is not at this location"
     }
   },
   "web": {
@@ -148,7 +157,8 @@
       "settings": "Settings",
       "csvLong": "CSV import / export",
       "scanShort": "Scan",
-      "main": "Main menu"
+      "main": "Main menu",
+      "shopping": "Shopping"
     },
     "login": {
       "username": "Username",
@@ -287,6 +297,30 @@
       "movementCount_other": "{{count}} movements",
       "none": "No events yet.",
       "noResults": "No results."
+    },
+    "shopping": {
+      "title": "Shopping",
+      "csv": "CSV export",
+      "textPlaceholder": "What to buy? e.g. S1M diode SMA",
+      "quantity": "Pieces",
+      "supplier": "Where (e.g. Lomex)",
+      "add": "Add",
+      "toBuy": "To buy",
+      "empty": "The list is empty.",
+      "noSupplier": "No supplier",
+      "done": "Bought",
+      "clearDone": "Remove checked",
+      "low": "Low on stock",
+      "lowLine": "{{quantity}} left, minimum {{min}}",
+      "onList": "on the list",
+      "addNeed_one": "+{{count}} to list",
+      "addNeed_other": "+{{count}} to list",
+      "bought": "Bought",
+      "inStock": "in stock {{count}} ({{location}})",
+      "addTitle": "Add to shopping list",
+      "addLabel": "Pieces",
+      "addToList": "To shopping list",
+      "added": "Added to the shopping list."
     },
     "event": {
       "created": "Created by {{user}}, {{date}}",
@@ -432,6 +466,19 @@
         "unchanged": "unchanged",
         "error": "invalid"
       }
+    },
+    "stocktake": {
+      "start": "Stocktake",
+      "title": "Stocktake",
+      "intro": "Enter what you actually counted. Only the differences are booked, in one stocktake event.",
+      "changes_one": "{{count}} change",
+      "changes_other": "{{count}} changes",
+      "noChanges": "No differences",
+      "book": "Book stocktake",
+      "saved": "Stocktake saved: {{count}} items corrected.",
+      "nothingChanged": "Every count matched; nothing to book.",
+      "counted": "counted",
+      "was": "was {{count}}"
     }
   }
 }

@@ -10,6 +10,7 @@ import type { Actor, Overview } from '@stash/shared/model';
 import { visibleFilter, visibleLocationIds } from './domain/access.ts';
 import { createTransfer } from './transfer/transfer.ts';
 import { createBom } from './bom/bom.ts';
+import { createShopping } from './domain/shopping.ts';
 import { loadBomConfig } from './bom/footprint.ts';
 import { fileURLToPath } from 'node:url';
 
@@ -63,8 +64,9 @@ export function createServices(
   }
 
   // re-read on every analysis, so edits apply without a restart
+  const shopping = createShopping(db, items);
   const bom = createBom(db, catalog, items, stock, () => loadBomConfig(bomConfigPath));
 
   const transfer = createTransfer(db, catalog, { items, locations, stock, updateLocation });
-  return { db, catalog, items, locations, stock, transfer, bom, updateLocation, overview };
+  return { db, catalog, items, locations, stock, transfer, bom, shopping, updateLocation, overview };
 }

@@ -133,3 +133,58 @@ test('BOM: build asks only about undecided lines, then plans; commit books one e
   assert.equal(s.stock.getEvent(admin, ev.eventId).movements.length, 2);
   await client.close();
 });
+
+test('purchase: catalog, create into an event, update fields, move', async () => {
+  const client = await connect(tokens.write);
+  const types = json(await client.callTool({ name: 'list_types', arguments: {} }));
+  assert.ok(types.some((t: { name: string }) => t.name === 'SMD Resistor'));
+  assert.ok(types.every((t: { name: string }) => t.name !== 'Resistor')); // abstract types are left out
+  const smd = json(await client.callTool({ name: 'list_types', arguments: { name: 'smd resistor' } }));
+  const pkg = smd.fields.find((f: { key: string }) => f.key === 'package');
+  assert.ok(pkg.values.includes('0805 (0805)'));
+  const locs = json(await client.callTool({ name: 'list_locations', arguments: {} }));
+  assert.deepEqual(locs[0].holds, ['ElectronicPart']);
+
+  const created = json(
+    await client.callTool({
+      name: 'create_item',
+      arguments: {
+        type: 'SMD Resistor',
+        location_id: locs[0].id,
+        quantity: 100,
+        data: { value: '82', package: '0805', manufacturer: 'Yageo' },
+        event: 'Lomex teszt rendelés',
+      },
+    }),
+  );
+  assert.equal(created.title, '82Ω 0805 ±1%');
+  const ev = s.stock.events(admin, { q: 'Lomex teszt' })[0]!;
+  assert.equal(ev.movementCount, 1);
+
+  // invalid data comes back as a tool error with the field problems
+  const bad = await client.callTool({
+    name: 'create_item',
+    arguments: { type: 'SMD Resistor', location_id: locs[0].id, quantity: 1, data: { package: '0805' } },
+  });
+  assert.equal(bad.isError, true);
+
+  const updated = json(
+    await client.callTool({ name: 'update_item', arguments: { id: created.id, data: { tolerance: 5, manufacturer: null } } }),
+  );
+  assert.equal(updated.title, '82Ω 0805 ±5%');
+  assert.equal(updated.data.manufacturer, undefined);
+  assert.equal(updated.data.package, '0805'); // untouched fields stay
+
+  const other = s.locations.create(admin, { name: 'Másik doboz', allowedTypes: ['ElectronicPart'] });
+  const moved = json(await client.callTool({ name: 'move_item', arguments: { id: created.id, location_id: other.id } }));
+  assert.equal(moved.location.id, other.id);
+  await client.close();
+
+  const ro = await connect(tokens.read);
+  const denied = await ro.callTool({
+    name: 'create_item',
+    arguments: { type: 'SMD Resistor', location_id: locs[0].id, quantity: 1, data: { value: '1k', package: '0805' } },
+  });
+  assert.equal(denied.isError, true);
+  await ro.close();
+});

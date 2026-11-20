@@ -34,7 +34,7 @@ export default function Overview() {
           <span className="stat-value">{num(data.locations)}</span>
           <span className="stat-label">{t('home.locations', { count: data.locations })}</span>
         </Link>
-        <Link to="/low" className={`stat ${data.low ? 'warn' : ''}`}>
+        <Link to="/shopping" className={`stat ${data.low ? 'warn' : ''}`}>
           <span className="stat-value">{num(data.low)}</span>
           <span className="stat-label">{t('home.low', { count: data.low })}</span>
         </Link>
@@ -48,7 +48,7 @@ export default function Overview() {
         <section>
           <div className="section-head">
             <h3>{t('home.lowTitle')}</h3>
-            {data.low > data.lowItems.length && <Link to="/low">{t('home.all', { count: data.low })}</Link>}
+            {data.low > data.lowItems.length && <Link to="/shopping">{t('home.all', { count: data.low })}</Link>}
           </div>
           <ItemList items={data.lowItems} onItemChange={replaceLow} showLocation />
         </section>
