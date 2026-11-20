@@ -107,7 +107,9 @@
       "yes": "yes",
       "no": "no",
       "pieces_one": "{{count}} pc",
-      "pieces_other": "{{count}} pcs"
+      "pieces_other": "{{count}} pcs",
+      "ok": "OK",
+      "error": "Error"
     },
     "nav": {
       "search": "Search",
@@ -162,6 +164,19 @@
       "noSuchPage": "No such page.",
       "backToSearch": "Back to search"
     },
+    "history": {
+      "title": "History",
+      "allReasons": "All movements",
+      "period": {
+        "all": "All time",
+        "d7": "Last 7 days",
+        "d30": "Last 30 days",
+        "d365": "Last year"
+      },
+      "subtree": "including sub-locations",
+      "more": "More",
+      "none": "No such movements."
+    },
     "locations": {
       "title": "Locations",
       "new": "+ Location",
@@ -181,7 +196,8 @@
       "titleFormat": "Title template (overrides the type’s, e.g. {value} {package})",
       "note": "Note",
       "access": "Visible to (with all sub-locations)",
-      "confirmDelete": "Delete this location?"
+      "deleteTitle": "Delete location",
+      "deleteMessage": "Only an empty location can be deleted. This cannot be undone."
     },
     "itemNew": {
       "title": "New item",
@@ -199,14 +215,15 @@
       "moveTo": "Move to…",
       "move": "Move",
       "history": "Stock history",
-      "confirmDelete": "Delete {{title}}? Its stock history is deleted too.",
       "reason": {
         "add": "added",
         "take": "taken",
         "correction": "stocktake",
         "move": "moved",
         "create": "created"
-      }
+      },
+      "deleteTitle": "Delete item",
+      "deleteMessage": "Its whole stock history is deleted too. This cannot be undone."
     },
     "events": {
       "title": "Events",
@@ -231,7 +248,8 @@
       "items": "Items",
       "movements": "Movements",
       "empty": "No stock movements for this event yet.",
-      "confirmDelete": "Delete the event {{name}}? Its stock movements stay, without the event."
+      "deleteTitle": "Delete event",
+      "deleteMessage": "Its stock movements stay, without the event."
     },
     "fields": {
       "siPlaceholder": "e.g. 4k7, 100n, 2.2M"
@@ -241,13 +259,14 @@
       "makeUser": "→ user",
       "makeAdmin": "→ admin",
       "password": "Password",
-      "newPasswordFor": "New password for {{name}}",
-      "confirmDelete": "Delete {{name}}?",
       "newAccount": "New account",
       "username": "Username",
       "passwordMin": "Password (min. {{min}} characters)",
       "role": "Role",
-      "create": "Create"
+      "create": "Create",
+      "deleteTitle": "Delete account",
+      "deleteMessage": "The user can no longer log in. This cannot be undone.",
+      "passwordTitle": "New password"
     },
     "account": {
       "logout": "Log out",

@@ -1,6 +1,7 @@
 import { Type } from 'typebox';
 import type { App, RouteContext } from '../app.ts';
 import { IdParams, Nullable } from './schemas.ts';
+import type { MovementReason } from '@stash/shared/model';
 
 const LocationBody = Type.Object({
   name: Type.Optional(Type.String()),
@@ -35,10 +36,23 @@ export function locationRoutes(app: App, { services: s }: RouteContext): void {
 
   app.get(
     '/locations/:id/movements',
-    { schema: { params: IdParams, querystring: Type.Object({ limit: Type.Optional(Type.Integer({ minimum: 1 })) }) } },
+    {
+      schema: {
+        params: IdParams,
+        querystring: Type.Object({
+          subtree: Type.Optional(Type.Boolean()),
+          reason: Type.Optional(
+            Type.Union(['add', 'take', 'correction', 'move', 'create'].map((r) => Type.Literal(r as MovementReason))),
+          ),
+          since: Type.Optional(Type.String({ format: 'date-time' })),
+          limit: Type.Optional(Type.Integer({ minimum: 1 })),
+          offset: Type.Optional(Type.Integer({ minimum: 0 })),
+        }),
+      },
+    },
     async (req) => {
       s.locations.get(req.user, req.params.id); // visibility check
-      return s.stock.movements(req.user, { locationId: req.params.id, limit: req.query.limit });
+      return s.stock.movements(req.user, { locationId: req.params.id, ...req.query });
     },
   );
 }

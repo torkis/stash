@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { TreeLocation } from '@stash/shared/model';
 import { Loading } from '../components/common.tsx';
+import { useDialog } from '../components/Dialog.tsx';
 import { storage, useApi } from '../hooks.ts';
 import { useSession } from '../session.ts';
 import { isStub, subtreeIds, treeOrder, type TreeNode } from '../tree.ts';
@@ -29,6 +30,7 @@ const SIZE_KEY = 'stash:labelSize';
 export default function Labels() {
   const { t } = useTranslation();
   const { config } = useSession();
+  const dialog = useDialog();
   const [params] = useSearchParams();
   const { data: tree, error } = useApi<TreeNode[]>('/locations');
   const [selected, setSelected] = useState(() => new Set((params.get('ids') ?? '').split(',').filter(Boolean).map(Number)));
@@ -77,7 +79,7 @@ export default function Labels() {
     try {
       await fn();
     } catch (e) {
-      if ((e as Error)?.name !== 'AbortError') window.alert((e as Error).message);
+      if ((e as Error)?.name !== 'AbortError') await dialog.alert((e as Error).message);
     } finally {
       setBusy(false);
     }

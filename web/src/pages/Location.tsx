@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { Item, LocationDetail } from '@stash/shared/model';
 import { Loading, Breadcrumb, ItemList } from '../components/common.tsx';
+import LocationHistory from '../components/LocationHistory.tsx';
 import { useApi } from '../hooks.ts';
 import { useSession } from '../session.ts';
 
@@ -9,6 +11,7 @@ export default function Location({ id }: { id: number }) {
   const { t } = useTranslation();
   const { user, typeMap } = useSession();
   const { data: loc, error, setData } = useApi<LocationDetail>(`/locations/${id}`);
+  const [showHistory, setShowHistory] = useState(false);
   if (!loc) return <Loading error={error} />;
 
   const replaceItem = (it: Item) => setData({ ...loc, items: loc.items.map((x) => (x.id === it.id ? { ...x, ...it } : x)) });
@@ -60,6 +63,13 @@ export default function Location({ id }: { id: number }) {
 
       <ItemList items={loc.items} onItemChange={replaceItem} />
       {!loc.items.length && !loc.children.length && <div className="empty">{t('location.empty')}</div>}
+
+      <h3>
+        <button className="link section-toggle" aria-expanded={showHistory} onClick={() => setShowHistory((v) => !v)}>
+          {showHistory ? '▾' : '▸'} {t('history.title')}
+        </button>
+      </h3>
+      {showHistory && <LocationHistory key={loc.id} locationId={loc.id} hasChildren={loc.children.length > 0} />}
     </div>
   );
 }

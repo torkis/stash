@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { Role, UserInfo } from '@stash/shared/model';
 import { api } from '../api.ts';
 import { Loading } from '../components/common.tsx';
+import { useDialog } from '../components/Dialog.tsx';
 import { useApi } from '../hooks.ts';
 import { useSession } from '../session.ts';
 
@@ -10,6 +11,7 @@ import { useSession } from '../session.ts';
 export default function Users() {
   const { t } = useTranslation();
   const { user } = useSession();
+  const dialog = useDialog();
   const { data, error, reload } = useApi<UserInfo[]>('/users');
   const [form, setForm] = useState<{ username: string; password: string; role: Role }>({
     username: '',
@@ -39,9 +41,26 @@ export default function Users() {
     });
   };
 
-  const resetPassword = (u: UserInfo) => {
-    const password = window.prompt(t('users.newPasswordFor', { name: u.username }));
+  const resetPassword = async (u: UserInfo) => {
+    const password = await dialog.prompt({
+      title: t('users.passwordTitle'),
+      subject: u.username,
+      label: t('users.passwordMin', { min: 8 }),
+      inputType: 'password',
+      minLength: 8,
+      confirmLabel: t('common.save'),
+    });
     if (password) void run(() => api.patch(`/users/${u.id}`, { password }));
+  };
+
+  const remove = async (u: UserInfo) => {
+    const ok = await dialog.confirm({
+      title: t('users.deleteTitle'),
+      subject: u.username,
+      message: t('users.deleteMessage'),
+      danger: true,
+    });
+    if (ok) void run(() => api.del(`/users/${u.id}`));
   };
 
   return (
@@ -59,13 +78,8 @@ export default function Users() {
                 <button onClick={() => run(() => api.patch(`/users/${u.id}`, { role: u.role === 'admin' ? 'user' : 'admin' }))}>
                   {u.role === 'admin' ? t('users.makeUser') : t('users.makeAdmin')}
                 </button>
-                <button onClick={() => resetPassword(u)}>{t('users.password')}</button>
-                <button
-                  className="danger"
-                  onClick={() =>
-                    window.confirm(t('users.confirmDelete', { name: u.username })) && run(() => api.del(`/users/${u.id}`))
-                  }
-                >
+                <button onClick={() => void resetPassword(u)}>{t('users.password')}</button>
+                <button className="danger" onClick={() => void remove(u)}>
                   {t('common.delete')}
                 </button>
               </span>

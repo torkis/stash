@@ -5,6 +5,7 @@ import type { StockEventDetail } from '@stash/shared/model';
 import { api, errorText } from '../api.ts';
 import { Loading } from '../components/common.tsx';
 import MovementList from '../components/MovementList.tsx';
+import { useDialog } from '../components/Dialog.tsx';
 import { fmtDate } from '../i18n.ts';
 import { useApi } from '../hooks.ts';
 
@@ -13,6 +14,7 @@ export default function Event() {
   const { t } = useTranslation();
   const { id } = useParams();
   const navigate = useNavigate();
+  const dialog = useDialog();
   const { data: ev, error, setData } = useApi<StockEventDetail>(`/events/${id}`);
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState('');
@@ -51,12 +53,18 @@ export default function Event() {
   };
 
   const remove = async () => {
-    if (!window.confirm(t('event.confirmDelete', { name: ev.name }))) return;
+    const ok = await dialog.confirm({
+      title: t('event.deleteTitle'),
+      subject: ev.name,
+      message: t('event.deleteMessage'),
+      danger: true,
+    });
+    if (!ok) return;
     try {
       await api.del(`/events/${ev.id}`);
       void navigate('/events');
     } catch (err) {
-      window.alert(errorText(err));
+      await dialog.alert(errorText(err));
     }
   };
 

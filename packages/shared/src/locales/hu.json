@@ -107,7 +107,9 @@
       "yes": "igen",
       "no": "nem",
       "pieces_one": "{{count}} db",
-      "pieces_other": "{{count}} db"
+      "pieces_other": "{{count}} db",
+      "ok": "OK",
+      "error": "Hiba"
     },
     "nav": {
       "search": "Keresés",
@@ -162,6 +164,19 @@
       "noSuchPage": "Nincs ilyen oldal.",
       "backToSearch": "Vissza a kereséshez"
     },
+    "history": {
+      "title": "Előzmények",
+      "allReasons": "Minden mozgás",
+      "period": {
+        "all": "Teljes idő",
+        "d7": "Utolsó 7 nap",
+        "d30": "Utolsó 30 nap",
+        "d365": "Utolsó év"
+      },
+      "subtree": "alhelyekkel együtt",
+      "more": "Továbbiak",
+      "none": "Nincs ilyen mozgás."
+    },
     "locations": {
       "title": "Helyek",
       "new": "+ Hely",
@@ -181,7 +196,8 @@
       "titleFormat": "Cím sablon (felülírja a típusét, pl. {value} {package})",
       "note": "Megjegyzés",
       "access": "Láthatja (az összes alhelyével együtt)",
-      "confirmDelete": "Biztosan törlöd a helyet?"
+      "deleteTitle": "Hely törlése",
+      "deleteMessage": "Csak üres hely törölhető. Ez nem vonható vissza."
     },
     "itemNew": {
       "title": "Új elem",
@@ -199,14 +215,15 @@
       "moveTo": "Áthelyezés ide…",
       "move": "Áthelyez",
       "history": "Készlettörténet",
-      "confirmDelete": "Törlöd: {{title}}? A készlettörténete is törlődik.",
       "reason": {
         "add": "hozzáadás",
         "take": "elvétel",
         "correction": "leltár",
         "move": "áthelyezés",
         "create": "felvétel"
-      }
+      },
+      "deleteTitle": "Tétel törlése",
+      "deleteMessage": "A tétel teljes készlettörténete is törlődik. Ez nem vonható vissza."
     },
     "events": {
       "title": "Események",
@@ -231,7 +248,8 @@
       "items": "Tételek",
       "movements": "Mozgások",
       "empty": "Ehhez az eseményhez még nincs készletmozgás.",
-      "confirmDelete": "Törlöd az eseményt: {{name}}? A készletmozgások megmaradnak, csak esemény nélkül."
+      "deleteTitle": "Esemény törlése",
+      "deleteMessage": "A készletmozgások megmaradnak, csak esemény nélkül."
     },
     "fields": {
       "siPlaceholder": "pl. 4k7, 100n, 2.2M"
@@ -241,13 +259,14 @@
       "makeUser": "→ user",
       "makeAdmin": "→ admin",
       "password": "Jelszó",
-      "newPasswordFor": "Új jelszó: {{name}}",
-      "confirmDelete": "Törlöd: {{name}}?",
       "newAccount": "Új fiók",
       "username": "Felhasználónév",
       "passwordMin": "Jelszó (min. {{min}} karakter)",
       "role": "Szerepkör",
-      "create": "Létrehozás"
+      "create": "Létrehozás",
+      "deleteTitle": "Fiók törlése",
+      "deleteMessage": "A felhasználó többé nem tud belépni. Ez nem vonható vissza.",
+      "passwordTitle": "Új jelszó"
     },
     "account": {
       "logout": "Kilépés",

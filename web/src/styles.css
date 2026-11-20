@@ -709,3 +709,46 @@ button.link.small {
   border: 0;
   border-top: 1px solid var(--border);
 }
+button.section-toggle {
+  font: inherit;
+  color: inherit;
+  padding: 0;
+}
+.location-history .filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+.location-history .filters select {
+  width: auto;
+}
+.location-history .filters .check {
+  display: flex;
+}
+.location-history .more {
+  width: 100%;
+}
+.danger-solid {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #fff;
+}
+.dialog.confirm .title {
+  font-size: 1.1rem;
+}
+.dialog.confirm .subject {
+  margin-top: 0.6rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.dialog.confirm .message {
+  margin: 0.4rem 0 0;
+  color: var(--muted);
+}
+.dialog.confirm .form {
+  margin-top: 1rem;
+}
+.dialog.confirm .actions {
+  justify-content: flex-end;
+}

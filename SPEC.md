@@ -176,6 +176,11 @@ language's labels.
   `event_id`, timestamp. A stocktake (`correction`) records the difference;
   moves are logged with delta 0. `item.quantity` is a cached sum, updated in
   the same transaction.
+- **Location history:** a movement belongs to the location where it
+  happened (`from_location_id` for stock changes and moves, `to_location_id`
+  for creation and moves), not to where the item is now. The location page
+  shows it on demand, optionally with sub-locations, filtered by kind and
+  period, 50 at a time.
 - **Event** (`stock_event`): movements may belong to a named event (e.g.
   "Power supply board v1"), so everything used for one build shows together.
   Names are reused case-insensitively.

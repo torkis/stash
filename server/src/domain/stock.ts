@@ -4,7 +4,15 @@ import { nowIso, type Db } from '../db/database.ts';
 import { invalid, notFound, forbidden, fieldError } from '../errors.ts';
 import { visibleFilter, visibleLocationIds } from './access.ts';
 import type { Items } from './items.ts';
-import { isAdmin, type ItemDetail, type Movement, type StockEvent, type StockEventDetail, type Actor } from '@stash/shared/model';
+import {
+  isAdmin,
+  type ItemDetail,
+  type Movement,
+  type MovementReason,
+  type StockEvent,
+  type StockEventDetail,
+  type Actor,
+} from '@stash/shared/model';
 
 export interface StockInput {
   /** Add (positive) or take (negative). */
@@ -24,9 +32,16 @@ export interface EventInput {
 
 export interface MovementQuery {
   itemId?: number;
+  /** Movements that happened at this location (where the item was then). */
   locationId?: number;
+  /** With locationId: also at the locations below it. */
+  subtree?: boolean;
   eventId?: number;
+  reason?: MovementReason;
+  /** Only movements at or after this time (ISO). */
+  since?: string;
   limit?: number;
+  offset?: number;
 }
 
 export type Stock = ReturnType<typeof createStock>;
@@ -177,34 +192,61 @@ export function createStock(db: Db, items: Items) {
     return items.get(user, id);
   }
 
-  /** Movement log for an item, a location (without its subtree) or an event. */
-  function movements(user: Actor, { itemId, locationId, eventId, limit = 100 }: MovementQuery = {}): Movement[] {
+  /**
+   * Movement log for an item, a location (optionally with its subtree) or an
+   * event, newest first. A movement belongs to the location where it happened:
+   * `from_location_id` for stock changes and moves, `to_location_id` for
+   * creation and moves; not to where the item is now.
+   */
+  function movements(
+    user: Actor,
+    { itemId, locationId, subtree = false, eventId, reason, since, limit = 100, offset = 0 }: MovementQuery = {},
+  ): Movement[] {
     const f = visibleFilter(visibleLocationIds(db, user), 'i.location_id');
     const where = [f.sql];
-    const params = [...f.params];
+    const params: unknown[] = [...f.params];
+    let cte = '';
     if (itemId) {
       where.push('m.item_id = ?');
       params.push(itemId);
     }
     if (locationId) {
-      where.push('(m.from_location_id = ? OR m.to_location_id = ? OR i.location_id = ?)');
-      params.push(locationId, locationId, locationId);
+      if (subtree) {
+        cte = `WITH RECURSIVE sub(id) AS (SELECT ? UNION ALL SELECT l.id FROM location l JOIN sub ON l.parent_id = sub.id) `;
+        where.push('(m.from_location_id IN (SELECT id FROM sub) OR m.to_location_id IN (SELECT id FROM sub))');
+      } else {
+        where.push('(m.from_location_id = ? OR m.to_location_id = ?)');
+        params.push(locationId, locationId);
+      }
     }
     if (eventId) {
       where.push('m.event_id = ?');
       params.push(eventId);
     }
+    if (reason) {
+      where.push('m.reason = ?');
+      params.push(reason);
+    }
+    if (since) {
+      where.push('m.created_at >= ?');
+      params.push(since);
+    }
     return db
       .prepare(
-        `SELECT m.id, m.item_id AS itemId, i.title AS itemTitle, m.delta, m.reason,
+        `${cte}SELECT m.id, m.item_id AS itemId, i.title AS itemTitle, m.delta, m.reason,
                 m.from_location_id AS fromLocationId, m.to_location_id AS toLocationId,
                 m.note, u.username AS user, m.created_at AS createdAt,
                 m.event_id AS eventId, e.name AS eventName
          FROM stock_movement m JOIN item i ON i.id = m.item_id LEFT JOIN user u ON u.id = m.user_id
          LEFT JOIN stock_event e ON e.id = m.event_id
-         WHERE ${where.join(' AND ')} ORDER BY m.created_at DESC, m.id DESC LIMIT ?`,
+         WHERE ${where.join(' AND ')} ORDER BY m.created_at DESC, m.id DESC LIMIT ? OFFSET ?`,
       )
-      .all(...params, Math.min(Number(limit) || 100, 1000)) as Movement[];
+      .all(
+        ...(cte ? [locationId] : []),
+        ...params,
+        Math.min(Number(limit) || 100, 1000),
+        Math.max(Number(offset) || 0, 0),
+      ) as Movement[];
   }
 
   return { resolveEvent, events, getEvent, createEvent, updateEvent, deleteEvent, change, move, movements };

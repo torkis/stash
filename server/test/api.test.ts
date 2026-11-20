@@ -183,6 +183,40 @@ test('locations, access, items, stock, search, events', async () => {
     ['Liszt 1 kg'],
   );
 
+  // location history: a movement belongs to where it happened, not where the item is now
+  const moved = await req('anna', 'POST', '/api/items', {
+    type: 'SMD Resistor',
+    locationId: bag.id,
+    quantity: 10,
+    data: { value: '1k', package: '0603' },
+  });
+  await req('anna', 'POST', `/api/items/${moved.body.id}/move`, { locationId: box.id });
+  await req('anna', 'POST', `/api/items/${moved.body.id}/stock`, { delta: -3 });
+  type Row = { itemId: number; reason: string; delta: number };
+  const history = async (id: number, qs = '') =>
+    ((await req('anna', 'GET', `/api/locations/${id}/movements${qs}`)).body as Row[])
+      .filter((m) => m.itemId === moved.body.id)
+      .map((m) => [m.reason, m.delta]);
+  assert.deepEqual(await history(bag.id), [
+    ['move', 0],
+    ['create', 10],
+  ]);
+  assert.deepEqual(await history(box.id), [
+    ['take', -3],
+    ['move', 0],
+  ]);
+  assert.deepEqual(await history(box.id, '?subtree=true'), [
+    ['take', -3],
+    ['move', 0],
+    ['create', 10],
+  ]);
+  assert.deepEqual(await history(box.id, '?subtree=true&reason=create'), [['create', 10]]);
+  assert.deepEqual(await history(box.id, `?subtree=true&since=${encodeURIComponent('2999-01-01T00:00:00Z')}`), []);
+  const page = (await req('anna', 'GET', `/api/locations/${box.id}/movements?subtree=true&limit=1&offset=1`)).body as Row[];
+  assert.equal(page.length, 1);
+  assert.equal((await req('anna', 'GET', `/api/locations/${pantry.id}/movements`)).status, 404);
+  await req('anna', 'DELETE', `/api/items/${moved.body.id}`);
+
   // only empty locations can be deleted
   assert.equal((await req('admin', 'DELETE', `/api/locations/${box.id}`)).body.error.code, 'location.hasChildren');
 });

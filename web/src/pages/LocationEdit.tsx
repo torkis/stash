@@ -4,6 +4,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router';
 import type { LocationDetail, UserInfo } from '@stash/shared/model';
 import { api, errorText } from '../api.ts';
 import { Loading } from '../components/common.tsx';
+import { useDialog } from '../components/Dialog.tsx';
 import { useApi } from '../hooks.ts';
 import { useSession } from '../session.ts';
 import { subtreeIds, type TreeNode } from '../tree.ts';
@@ -23,6 +24,7 @@ export default function LocationEdit() {
   const { id } = useParams();
   const [params] = useSearchParams();
   const navigate = useNavigate();
+  const dialog = useDialog();
   const { user, types } = useSession();
   const existing = useApi<LocationDetail>(id ? `/locations/${id}` : null);
   const tree = useApi<TreeNode[]>('/locations');
@@ -76,7 +78,13 @@ export default function LocationEdit() {
   };
 
   const remove = async () => {
-    if (!window.confirm(t('locationEdit.confirmDelete'))) return;
+    const ok = await dialog.confirm({
+      title: t('locationEdit.deleteTitle'),
+      subject: existing.data?.name.replace(/\n/g, ' '),
+      message: t('locationEdit.deleteMessage'),
+      danger: true,
+    });
+    if (!ok) return;
     try {
       await api.del(`/locations/${id}`);
       void navigate('/locations');

@@ -7,6 +7,7 @@ import { applyLocale, setCurrency } from './i18n.ts';
 import { SessionContext, type AppConfig } from './session.ts';
 import { ScanIcon } from './components/icons.tsx';
 import AccountMenu from './components/AccountMenu.tsx';
+import { DialogProvider } from './components/Dialog.tsx';
 import Scanner from './components/Scanner.tsx';
 import Login from './pages/Login.tsx';
 import Search from './pages/Search.tsx';
@@ -69,44 +70,46 @@ export default function App() {
 
   return (
     <SessionContext.Provider value={session}>
-      <header className="topbar">
-        <NavLink to="/" className="brand">
-          stash
-        </NavLink>
-        <button className="scan-button" onClick={() => setScanning(true)} aria-label={t('nav.scan')} title={t('nav.scan')}>
-          <ScanIcon />
-        </button>
-        <nav>
-          <NavLink to="/" end>
-            {t('nav.search')}
+      <DialogProvider>
+        <header className="topbar">
+          <NavLink to="/" className="brand">
+            stash
           </NavLink>
-          <NavLink to="/locations">{t('nav.locations')}</NavLink>
-          <NavLink to="/low">{t('nav.low')}</NavLink>
-          <NavLink to="/events">{t('nav.events')}</NavLink>
-        </nav>
-        <AccountMenu onLogout={() => setUser(null)} />
-      </header>
-      <main>
-        <Routes>
-          <Route path="/" element={<Search />} />
-          <Route path="/low" element={<Search low />} />
-          <Route path="/locations" element={<Locations />} />
-          <Route path="/locations/new" element={<LocationEdit />} />
-          <Route path="/locations/:id/edit" element={<LocationEdit />} />
-          <Route path="/items/new" element={<ItemNew />} />
-          <Route path="/items/:id" element={<Item />} />
-          <Route path="/events" element={<Events />} />
-          <Route path="/events/:id" element={<Event />} />
-          <Route path="/labels" element={<Labels />} />
-          <Route path="/data" element={<Transfer />} />
-          <Route path="/users" element={<Users />} />
-          <Route path="/account" element={<Account onLogout={() => setUser(null)} />} />
-          {/* short URL in label QR codes: /123 (and the older /l/123) */}
-          <Route path="/l/:id" element={<LocationRoute />} />
-          <Route path="/:id" element={<LocationRoute />} />
-        </Routes>
-      </main>
-      {scanning && <Scanner onClose={() => setScanning(false)} />}
+          <button className="scan-button" onClick={() => setScanning(true)} aria-label={t('nav.scan')} title={t('nav.scan')}>
+            <ScanIcon />
+          </button>
+          <nav>
+            <NavLink to="/" end>
+              {t('nav.search')}
+            </NavLink>
+            <NavLink to="/locations">{t('nav.locations')}</NavLink>
+            <NavLink to="/low">{t('nav.low')}</NavLink>
+            <NavLink to="/events">{t('nav.events')}</NavLink>
+          </nav>
+          <AccountMenu onLogout={() => setUser(null)} />
+        </header>
+        <main>
+          <Routes>
+            <Route path="/" element={<Search />} />
+            <Route path="/low" element={<Search low />} />
+            <Route path="/locations" element={<Locations />} />
+            <Route path="/locations/new" element={<LocationEdit />} />
+            <Route path="/locations/:id/edit" element={<LocationEdit />} />
+            <Route path="/items/new" element={<ItemNew />} />
+            <Route path="/items/:id" element={<Item />} />
+            <Route path="/events" element={<Events />} />
+            <Route path="/events/:id" element={<Event />} />
+            <Route path="/labels" element={<Labels />} />
+            <Route path="/data" element={<Transfer />} />
+            <Route path="/users" element={<Users />} />
+            <Route path="/account" element={<Account onLogout={() => setUser(null)} />} />
+            {/* short URL in label QR codes: /123 (and the older /l/123) */}
+            <Route path="/l/:id" element={<LocationRoute />} />
+            <Route path="/:id" element={<LocationRoute />} />
+          </Routes>
+        </main>
+        {scanning && <Scanner onClose={() => setScanning(false)} />}
+      </DialogProvider>
     </SessionContext.Provider>
   );
 }

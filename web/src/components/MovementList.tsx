@@ -4,18 +4,21 @@ import type { Movement } from '@stash/shared/model';
 import { fmtDate } from '../i18n.ts';
 
 /**
- * Stock movement log. `showItem` links each row to its item (event page),
- * `locName` names the locations of moves.
+ * Stock movement log. `showItem` links each row to its item (event and
+ * location pages), `showLocation` names where a stock change happened,
+ * `locName` names locations.
  */
 export default function MovementList({
   movements,
   showItem = false,
   showEvent = true,
+  showLocation = false,
   locName = (id) => `#${id}`,
 }: {
   movements: Movement[];
   showItem?: boolean;
   showEvent?: boolean;
+  showLocation?: boolean;
   locName?: (id: number | null) => string;
 }) {
   const { t } = useTranslation();
@@ -32,7 +35,11 @@ export default function MovementList({
             )}
             <span>
               {t(`item.reason.${m.reason}`)}
-              {m.reason === 'move' ? `: ${locName(m.fromLocationId)} → ${locName(m.toLocationId)}` : ''}
+              {m.reason === 'move'
+                ? `: ${locName(m.fromLocationId)} → ${locName(m.toLocationId)}`
+                : showLocation
+                  ? ` · ${locName(m.fromLocationId ?? m.toLocationId)}`
+                  : ''}
               {showEvent && m.eventId !== null && (
                 <>
                   {' · '}

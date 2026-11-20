@@ -5,6 +5,7 @@ import type { ItemDetail, Movement } from '@stash/shared/model';
 import { api, ApiError, errorText, type FieldError } from '../api.ts';
 import { Loading, Breadcrumb, StockControl } from '../components/common.tsx';
 import MovementList from '../components/MovementList.tsx';
+import { useDialog } from '../components/Dialog.tsx';
 import ItemFields, { toFormValues, displayField, orderFields, type FormValues } from '../components/ItemFields.tsx';
 import { useApi } from '../hooks.ts';
 import { useSession } from '../session.ts';
@@ -14,6 +15,7 @@ export default function Item() {
   const { t } = useTranslation();
   const { id } = useParams();
   const navigate = useNavigate();
+  const dialog = useDialog();
   const { typeMap } = useSession();
   const { data: item, error, setData } = useApi<ItemDetail>(`/items/${id}`);
   const history = useApi<Movement[]>(`/items/${id}/movements`);
@@ -56,14 +58,24 @@ export default function Item() {
       update(await api.post<ItemDetail>(`/items/${id}/move`, { locationId: Number(moveTo) }));
       setMoveTo('');
     } catch (err) {
-      window.alert(errorText(err));
+      await dialog.alert(errorText(err));
     }
   };
 
   const remove = async () => {
-    if (!window.confirm(t('item.confirmDelete', { title: item.title }))) return;
-    await api.del(`/items/${id}`);
-    void navigate(`/${item.location.id}`);
+    const ok = await dialog.confirm({
+      title: t('item.deleteTitle'),
+      subject: item.title,
+      message: t('item.deleteMessage'),
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      await api.del(`/items/${id}`);
+      void navigate(`/${item.location.id}`);
+    } catch (err) {
+      await dialog.alert(errorText(err));
+    }
   };
 
   const locName = (lid: number | null) => tree.data?.find((l) => l.id === lid)?.name ?? `#${lid}`;
