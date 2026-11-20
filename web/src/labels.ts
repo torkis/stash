@@ -1,6 +1,6 @@
 // Label PNGs for the Niimbot D110: 203 dpi = 8 dots/mm. QR code on the left
-// (the location's short URL), the short name large on the right, number and
-// full name below. Every dot is pure black or white, as the thermal head prints.
+// (the location's short URL), the short name large on the right, the
+// number below. Every dot is pure black or white, as the thermal head prints.
 
 import qrcode from 'qrcode-generator';
 import { zipSync } from 'fflate';
@@ -101,13 +101,12 @@ export function renderLabel(loc: LabelLocation, sizeKey: SizeKey, baseUrl: strin
   }
 
   // text next to the QR code: the short name (or name) large, one or more
-  // lines (a line break in the name splits it), number and full name below
+  // lines (a line break in the name splits it), the number below
   const x = qrSize + 2;
   const maxW = W - x - DOTS_PER_MM; // 1 mm right margin
   const lines = (loc.shortName || loc.name).split('\n');
   const small = Math.max(13, Math.round(H * 0.17));
-  let detail = `#${loc.id}`;
-  if (loc.shortName && loc.name !== loc.shortName) detail += `  ${loc.name.replace(/\n/g, ' ')}`;
+  const detail = `#${loc.id}`;
 
   // cap height ~0.78 of the font size; lines 0.22 apart; 6 dots above the small line
   const CAP = 0.78;

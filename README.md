@@ -115,8 +115,8 @@ the label QR code stays at 25×25 modules.
 **Labels** page (or **Label** on a location): PNGs for the Niimbot D110 at
 203 dpi, 30×12 mm (240×96 dots), 30×15 mm (240×120 dots) or 40×12 mm
 (320×96 dots). QR on the left (25×25 modules, 3 dots per module on 12 mm
-labels, 4 on 15 mm ones, low error correction), short name, number
-and full name on the right in Roboto Condensed (bundled), pure black and
+labels, 4 on 15 mm ones, low error correction), short name and number
+on the right in Roboto Condensed (bundled), pure black and
 white. A line break typed as `\n` in the short name (or name) splits the
 large text into lines. One PNG, several as a ZIP, or **Share…** on phones to send them
 straight to the Niimbot app. Print at 1:1: scaled down, the modules blur.
