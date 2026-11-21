@@ -79,7 +79,7 @@ test('footprint names -> stock packages', () => {
 
   const dir = mkdtempSync(join(tmpdir(), 'stash-bom-'));
   writeFileSync(join(dir, 'bom.yaml'), 'packages:\n  "BT136S*": DPAK\nmanual:\n  - "DG*"\n');
-  const config = loadBomConfig(join(dir, 'bom.yaml'));
+  const config = loadBomConfig([join(dir, 'bom.yaml')]);
   assert.equal(packageOf('BT136S600E118', config), 'DPAK');
   assert.ok(config.manual[0]!.test('DG250-3.5-4P'));
 
@@ -148,22 +148,22 @@ test('plans N boards, books one event, remembers the decisions', () => {
   const r10k = short.takes.find((t) => t.itemId === ids.r10k!)!;
   assert.deepEqual([r10k.need, r10k.available, r10k.short], [4, 3, 1]);
   assert.equal(short.manual[0]!.pins, 4);
-  assert.throws(() => s.bom.commit(admin, short.id), /készlet|stock/i);
+  assert.throws(() => s.bom.commit(admin, short.id), { code: 'bom.notEnoughStock' });
   // nothing was taken by the failed booking
   assert.equal(s.items.get(admin, ids.c100x7r!).quantity, 50);
   assert.equal(s.stock.events(admin).length, 0);
 
   const plan = s.bom.plan(admin, { name: 'espgreenhouse', boards: 1, lines: decided });
   assert.equal(plan.ok, true);
-  assert.throws(() => s.bom.commit(anna, plan.id), /terv|plan/i); // someone else's plan
+  assert.throws(() => s.bom.commit(anna, plan.id), { code: 'bom.planNotFound' }); // someone else's plan
   const ev = s.bom.commit(admin, plan.id);
   assert.equal(ev.name, 'espgreenhouse');
   assert.match(ev.note ?? '', /J3 UART/);
   assert.equal(s.items.get(admin, ids.c100x7r!).quantity, 47);
   assert.equal(s.items.get(admin, ids.moc!).quantity, 4);
   assert.equal(ev.movements.length, 4);
-  assert.throws(() => s.bom.commit(admin, plan.id), /terv|plan/i); // used up
-  assert.throws(() => s.bom.plan(admin, { name: 'ESPGREENHOUSE', boards: 1, lines: decided }), /esemény|event/i);
+  assert.throws(() => s.bom.commit(admin, plan.id), { code: 'bom.planNotFound' }); // used up
+  assert.throws(() => s.bom.plan(admin, { name: 'ESPGREENHOUSE', boards: 1, lines: decided }), { code: 'event.nameTaken' });
 
   // the booking can be reverted once: everything comes back in a new event
   const rev = s.stock.revertEvent(admin, ev.id);
@@ -171,9 +171,9 @@ test('plans N boards, books one event, remembers the decisions', () => {
   assert.equal(s.stock.getEvent(admin, ev.id).revertedBy?.id, rev.id);
   assert.equal(s.items.get(admin, ids.c100x7r!).quantity, 50);
   assert.equal(s.items.get(admin, ids.moc!).quantity, 5);
-  assert.throws(() => s.stock.revertEvent(admin, ev.id), /már visszavonták/);
-  assert.throws(() => s.stock.revertEvent(admin, rev.id), /visszavonás, nem/);
-  assert.throws(() => s.stock.deleteEvent(admin, ev.id), /nem lehet törölni/);
+  assert.throws(() => s.stock.revertEvent(admin, ev.id), { code: 'event.alreadyReverted' });
+  assert.throws(() => s.stock.revertEvent(admin, rev.id), { code: 'event.isReversal' });
+  assert.throws(() => s.stock.deleteEvent(admin, ev.id), { code: 'event.reversalLinked' });
   assert.throws(() => s.stock.revertEvent(anna, ev.id)); // not hers
 
   // next time the decisions come back, including the substitute and "not stocked"
@@ -189,7 +189,7 @@ test('reverting fails without changes when added stock has been used up; remembe
   s.stock.change(admin, ids.bc817!, { delta: 5, event: 'Beszerzés' });
   const bought = s.stock.events(admin, { q: 'Beszerzés' })[0]!;
   s.stock.change(admin, ids.bc817!, { set: 1 });
-  assert.throws(() => s.stock.revertEvent(admin, bought.id), /nem vonható vissza: BC817/);
+  assert.throws(() => s.stock.revertEvent(admin, bought.id), { code: 'event.revertShort' });
   assert.equal(s.items.get(admin, ids.bc817!).quantity, 1);
   assert.equal(s.stock.getEvent(admin, bought.id).revertedBy, null);
 

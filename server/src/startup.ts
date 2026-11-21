@@ -1,13 +1,12 @@
 // Opening the database for the server and the CLI: schema migrations, then
-// catalog evolution (types.yaml changes), then title/search refresh.
+// catalog evolution (changes in the packs), then title/search refresh.
 
 import { openDatabase, type Db } from './db/database.ts';
 import { backupDatabase } from './db/migrations.ts';
-import { loadCatalog, type Catalog } from './catalog/catalog.ts';
+import type { Catalog } from './catalog/catalog.ts';
+import { loadPacks, resolvePacks } from './catalog/packs.ts';
 import { applyEvolution, describePlan, planEvolution } from './catalog/evolution.ts';
-import { existsSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { BUNDLED_BOM_CONFIG, createServices, type Services } from './services.ts';
+import { createServices, type Services } from './services.ts';
 import type { Config } from './config.ts';
 
 export class StartupError extends Error {}
@@ -17,17 +16,17 @@ export interface StartupLog {
   warn: (msg: string) => void;
 }
 
-export function start(config: Pick<Config, 'dbPath' | 'typesPath'>, log: StartupLog): Services {
-  const catalog: Catalog = loadCatalog(config.typesPath);
+export function start(config: Pick<Config, 'dbPath' | 'catalog' | 'defaultLocale'>, log: StartupLog): Services {
+  const catalog: Catalog = loadPacks(resolvePacks(config.catalog));
+  catalog.locale = config.defaultLocale; // stored titles in the default language
+  log.info(`catalog packs: ${catalog.packs.map((p) => p.name).join(', ')}`);
   const { db, migration } = openDatabase(config.dbPath);
   if (migration.applied.length) {
     log.info(`database migrated v${migration.from} -> v${migration.to}: ${migration.applied.join(', ')}`);
     if (migration.backup) log.info(`backup before migration: ${migration.backup}`);
   }
   evolveCatalog(db, catalog, config.dbPath, log);
-  // bom.yaml next to the catalog in use, else the bundled one
-  const own = join(dirname(config.typesPath), 'bom.yaml');
-  const services = createServices(db, catalog, { bomConfigPath: existsSync(own) ? own : BUNDLED_BOM_CONFIG });
+  const services = createServices(db, catalog);
   services.items.refreshTitles();
   return services;
 }
@@ -38,7 +37,7 @@ export function evolveCatalog(db: Db, catalog: Catalog, dbPath: string, log: Sta
   if (plan.problems.length) {
     db.close();
     throw new StartupError(
-      `stored data does not match ${'types.yaml'} (${plan.problems.length} problem(s)); fix the catalog and restart:\n${describePlan(plan)}`,
+      `stored data does not match the catalog (${plan.problems.length} problem(s)); fix the catalog and restart:\n${describePlan(plan)}`,
     );
   }
   if (!plan.items.length && !plan.locations.length) return;

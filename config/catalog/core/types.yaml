@@ -1,0 +1,14 @@
+# Core pack: the root type every other pack builds on, and a catch-all.
+# Always loaded. Format: config/catalog/README.md
+
+types:
+  Item:
+    abstract: true
+    fields:
+      description: { type: text }
+
+  Misc:
+    parent: Item
+    fields:
+      name: { type: string, required: true }
+    title: "{name}"

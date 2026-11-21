@@ -29,7 +29,7 @@ FROM node:26-trixie-slim
 ENV NODE_ENV=production \
     PORT=3000 \
     STASH_DB=/data/stash.db \
-    STASH_TYPES=/config/types.yaml \
+    STASH_CONFIG_DIR=/config \
     STASH_WEB_ROOT=/app/web/dist
 WORKDIR /app
 COPY --from=prod-deps /app/node_modules node_modules
@@ -38,11 +38,11 @@ COPY server/package.json server/package.json
 COPY server/src server/src
 COPY server/migrations server/migrations
 COPY --from=build /app/web/dist web/dist
-COPY config/types.yaml config/types.properties config/bom.yaml config/
+COPY config/catalog config/catalog
 RUN chmod +x server/src/cli.ts && ln -s /app/server/src/cli.ts /usr/local/bin/stash \
  && mkdir -p /data /config && chown node:node /data /config
 USER node
 VOLUME ["/data"]
 EXPOSE 3000
-# without a mounted /config/types.yaml the bundled catalog (and its labels) is used
+# item type packs: the bundled ones, own packs and the local pack in /config/catalog
 CMD ["node", "server/src/main.ts"]

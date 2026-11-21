@@ -1,6 +1,6 @@
 import { nowIso, type Db } from '../db/database.ts';
 import type { Catalog, ItemData } from '../catalog/catalog.ts';
-import { DEFAULT_LOCALE, type Locale } from '@stash/shared/i18n';
+import type { Locale } from '@stash/shared/i18n';
 import { invalid, notFound, fieldError } from '../errors.ts';
 import { canSee, visibleFilter, visibleLocationIds } from './access.ts';
 import type { Locations } from './locations.ts';
@@ -52,7 +52,7 @@ export function createItems(db: Db, catalog: Catalog, getLocations: () => Locati
       type: r.type,
       typeLabel: catalog.label(r.type, lang),
       locationId: r.location_id,
-      title: lang === DEFAULT_LOCALE ? r.title : catalog.title(r.type, data, titleFormat, lang),
+      title: lang === catalog.locale ? r.title : catalog.title(r.type, data, titleFormat, lang),
       data,
       quantity: r.quantity,
       minStock,

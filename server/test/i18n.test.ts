@@ -40,8 +40,8 @@ test('every message code used by the server exists', () => {
 test('negotiateLocale', () => {
   assert.equal(negotiateLocale('en-US,en;q=0.9,hu;q=0.8'), 'en');
   assert.equal(negotiateLocale('de-DE,hu;q=0.5,en;q=0.7'), 'en');
-  assert.equal(negotiateLocale('de-DE'), 'hu');
-  assert.equal(negotiateLocale(undefined, 'en'), 'en');
+  assert.equal(negotiateLocale('de-DE'), 'en'); // the code's fallback
+  assert.equal(negotiateLocale(undefined, 'hu'), 'hu');
   assert.equal(negotiateLocale(['hu-HU', 'en']), 'hu');
 });
 
@@ -82,7 +82,7 @@ test('catalog rejects inline labels and duplicate enum keys', () => {
   assert.throws(() => createCatalog({ types: { A: { label: 'X' } } }), /unknown key "label"/);
   assert.throws(
     () => createCatalog({ types: { A: { fields: { k: { type: 'enum', values: [{ a: { hu: 'x' } }] } } } } }),
-    /types.properties/,
+    /labels belong in the labels files/,
   );
   assert.throws(() => createCatalog({ types: { A: { fields: { k: { type: 'enum', values: ['a', 'a'] } } } } }), /duplicate/);
 });
@@ -107,6 +107,7 @@ test('properties: syntax, prefixes, inheritance and locale fallback', () => {
       'part.kind.values.a.hu=Á',
       'part.kind.values.b.hu=Bé',
       'smd_part.thread.values.M2.5=M2,5',
+      'part.thread.en=Thread', // a type's label covers the fields of its descendants
       'name.hu=Név \\u00e9s \\',
       '    folytatás',
     ].join('\n'),
@@ -114,8 +115,8 @@ test('properties: syntax, prefixes, inheritance and locale fallback', () => {
   assert.equal(c.fieldLabel('SMD Part', 'kind', 'hu'), 'Fajta');
   assert.equal(c.fieldLabel('SMD Part', 'kind', 'en'), 'Kind');
   assert.equal(c.fieldLabel('SMD Part', 'name', 'hu'), 'Név és folytatás');
-  assert.equal(c.fieldLabel('SMD Part', 'name', 'en'), 'Név és folytatás', 'falls back to the default locale');
-  assert.equal(c.fieldLabel('SMD Part', 'thread', 'en'), 'thread', 'falls back to the key');
+  assert.equal(c.fieldLabel('SMD Part', 'thread', 'hu'), 'Thread', 'falls back to the default locale (en)');
+  assert.equal(c.fieldLabel('SMD Part', 'name', 'en'), 'name', 'falls back to the key');
   // the type's own language-neutral label beats the parent's localized one
   assert.equal(c.valueLabel('SMD Part', 'kind', 'a', 'hu'), 'Alpha');
   // inherited from the parent
@@ -126,7 +127,10 @@ test('properties: syntax, prefixes, inheritance and locale fallback', () => {
   assert.equal(c.label('SMD Part', 'hu'), 'SMD Part');
   const missing = c.labels.missing().map((m) => `${m.locale}:${m.what}`);
   assert.ok(
-    missing.includes('en:type Part') && missing.includes('en:Part.name') && missing.includes('en:Part.kind.values.b'),
+    missing.includes('en:type Part') &&
+      missing.includes('en:Part.name') &&
+      missing.includes('en:SMD Part.kind.values.b') &&
+      missing.includes('hu:SMD Part.thread'),
     missing.join(),
   );
   assert.ok(!missing.includes('hu:Part.kind'));
@@ -134,7 +138,7 @@ test('properties: syntax, prefixes, inheritance and locale fallback', () => {
 
 test('properties: unknown types, fields and values are errors', () => {
   assert.throws(() => createCatalog(doc, 'nosuch.hu=X'), /unknown type or field "nosuch"/);
-  assert.throws(() => createCatalog(doc, 'part.thread=X'), /unknown field "thread" of Part/);
+  assert.throws(() => createCatalog(doc, 'smd_part.colour=X'), /unknown field "colour" of SMD Part/);
   assert.throws(() => createCatalog(doc, 'kind.values.c=X'), /"c" is not a value or suggestion of kind/);
   assert.throws(() => createCatalog(doc, 'kind.label=X'), /expected/);
 });

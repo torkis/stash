@@ -1,0 +1,32 @@
+# Hardware pack: screws and drill bits.
+# Format: config/catalog/README.md
+
+types:
+  Screw:
+    parent: Item
+    abstract: true
+    fields:
+      head: { type: enum, values: [countersunk, pan, cylinder, hex] }
+      drive: { type: enum, values: [pz, ph, tx, hex_socket, slotted] }
+      material: { type: enum, values: [zinc, stainless, black] }
+
+  Metric Screw:
+    parent: Screw
+    fields:
+      thread: { type: enum, values: ["M2", "M2.5", "M3", "M4", "M5", "M6", "M8", "M10"], required: true }
+      length: { type: integer, unit: mm, required: true, min: 1 }
+    title: "{thread}x{length} {head} {drive}"
+
+  Wood Screw:
+    parent: Screw
+    fields:
+      diameter: { type: number, unit: mm, required: true }
+      length:   { type: integer, unit: mm, required: true, min: 1 }
+    title: "{diameter}x{length} {head} {drive}"
+
+  Drill Bit:
+    parent: Item
+    fields:
+      kind: { type: enum, required: true, values: [metal, wood, masonry, glass_tile] }
+      diameter: { type: number, unit: mm, required: true }
+    title: "{kind} Ø{diameter}mm"

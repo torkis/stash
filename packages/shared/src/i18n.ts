@@ -12,7 +12,8 @@ import en from './locales/en.json' with { type: 'json' };
 
 export const LOCALES = ['hu', 'en'] as const;
 export type Locale = (typeof LOCALES)[number];
-export const DEFAULT_LOCALE: Locale = 'hu';
+/** Fallback language of the code; a deployment picks its own default with STASH_DEFAULT_LOCALE. */
+export const DEFAULT_LOCALE: Locale = 'en';
 
 export const LOCALE_NAMES: Record<Locale, string> = { hu: 'Magyar', en: 'English' };
 

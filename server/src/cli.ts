@@ -3,13 +3,13 @@
 //   stash user add <name> [--admin]   (asks for the password)
 //   stash user list
 //   stash user passwd <name>
-//   stash catalog check                validate types.yaml (+ labels) and the stored data against it
+//   stash catalog check                validate the catalog packs (+ labels) and the stored data against them
 //   stash db migrate                   apply pending schema migrations (the server does this too)
 //   stash db backup                    consistent copy into data/backups/
 
 import { createInterface } from 'node:readline';
 import { loadConfig } from './config.ts';
-import { loadCatalog } from './catalog/catalog.ts';
+import { loadPacks, resolvePacks } from './catalog/packs.ts';
 import { describePlan, planEvolution } from './catalog/evolution.ts';
 import { openDatabase } from './db/database.ts';
 import { backupDatabase } from './db/migrations.ts';
@@ -61,13 +61,15 @@ function openDb() {
 
 try {
   if (cmd === 'catalog' && sub === 'check') {
-    const catalog = loadCatalog(config.typesPath);
+    const catalog = loadPacks(resolvePacks(config.catalog));
+    catalog.locale = config.defaultLocale;
     const concrete = [...catalog.types.values()].filter((t) => !t.abstract).length;
-    console.log(`${config.typesPath}: ${catalog.types.size} types, ${concrete} usable`);
+    for (const p of catalog.packs) console.log(`pack ${p.name}: ${p.dir}`);
+    console.log(`${catalog.types.size} types, ${concrete} usable`);
     const db = openDb();
     const missing = catalog.labels.missing();
     if (missing.length) {
-      console.log(`labels missing from types.properties (the UI shows the key or the default language):`);
+      console.log(`labels missing (the UI shows the key or the default language):`);
       for (const m of missing) console.log(`  ${m.locale}: ${m.what}`);
     }
     const plan = planEvolution(db, catalog);

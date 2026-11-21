@@ -108,7 +108,7 @@ test('locations: export and short name import', () => {
     short_name: string;
   };
   assert.deepEqual([row.name, row.short_name], ['SMD ellenállás 0805', 'R-SMD']);
-  assert.throws(() => s.transfer.importLocations(anna, csv), /adminnak/);
+  assert.throws(() => s.transfer.importLocations(anna, csv), { code: 'auth.adminOnly' });
 });
 
 test('locations: line breaks in names (for labels) round-trip as \\n', () => {

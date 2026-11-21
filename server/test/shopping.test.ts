@@ -34,8 +34,8 @@ test('entries: free text or a stock item, checked off, cleared', () => {
   assert.equal(linked.item?.location, 'Doboz');
   s.shopping.add(admin, { itemId: flour });
 
-  assert.throws(() => s.shopping.add(anna, { text: ' ' }), /megnevezés/);
-  assert.throws(() => s.shopping.add(anna, { text: 'x', quantity: 0 }), /legalább 1/);
+  assert.throws(() => s.shopping.add(anna, { text: ' ' }), { code: 'shopping.textRequired' });
+  assert.throws(() => s.shopping.add(anna, { text: 'x', quantity: 0 }), { code: 'shopping.quantityInvalid' });
   assert.throws(() => s.shopping.add(anna, { itemId: flour })); // can't see the pantry
 
   // anna doesn't see the entry of an item she can't see
@@ -56,7 +56,7 @@ test('entries: free text or a stock item, checked off, cleared', () => {
   assert.equal(s.shopping.update(anna, free.id, { done: false }).doneAt, null);
   s.shopping.update(anna, free.id, { done: true });
   assert.equal(s.shopping.clearDone(anna), 1);
-  assert.throws(() => s.shopping.get(anna, free.id), /nincs ilyen/);
+  assert.throws(() => s.shopping.get(anna, free.id), { code: 'shopping.notFound' });
 });
 
 test('CSV: open entries and low-stock items, by supplier', () => {
@@ -85,7 +85,9 @@ test('stocktake: only differences are booked, as one event', () => {
   });
 
   assert.equal(s.stock.stocktake(admin, box.id, { counts: [{ itemId: a.id, quantity: 10 }] }), null);
-  assert.throws(() => s.stock.stocktake(admin, box.id, { counts: [{ itemId: resistor, quantity: 1 }] }), /nem ezen a helyen/);
+  assert.throws(() => s.stock.stocktake(admin, box.id, { counts: [{ itemId: resistor, quantity: 1 }] }), {
+    code: 'stocktake.notHere',
+  });
 
   const ev = s.stock.stocktake(admin, box.id, {
     counts: [

@@ -1,4 +1,4 @@
-// Item type catalog: loads config/types.yaml, resolves inheritance, builds a
+// Item type catalog: merges the packs (config/catalog), resolves inheritance, builds a
 // JSON Schema per type, validates item data, renders titles and search text.
 //
 // Evolution keys (see SPEC / evolution.ts):
@@ -7,10 +7,8 @@
 //   enum value: { key: { renamed_from: [old value] } }
 //
 // The catalog is language-neutral. Labels of types, fields and enum values
-// come from a properties file next to it (types.properties, see labels.ts).
+// come from the packs' properties files (see packs.ts and labels.ts).
 
-import { existsSync, readFileSync } from 'node:fs';
-import YAML from 'yaml';
 import { Ajv, type ErrorObject, type ValidateFunction } from 'ajv';
 import addFormatsModule from 'ajv-formats';
 import { parseSi, formatSi, compactSi } from './si.ts';
@@ -83,15 +81,6 @@ interface RawType {
   min_stock?: number;
   renamed_from?: string[];
   removed_fields?: string[];
-}
-
-/**
- * Loads types.yaml and, if present, the labels next to it (same name,
- * .properties extension, or an explicit path).
- */
-export function loadCatalog(path: string, labelsPath = path.replace(/\.ya?ml$/, '') + '.properties'): Catalog {
-  const labels = existsSync(labelsPath) ? parseProperties(readFileSync(labelsPath, 'utf8')) : [];
-  return createCatalog(YAML.parse(readFileSync(path, 'utf8')), labels, labelsPath.split('/').at(-1));
 }
 
 export function createCatalog(doc: unknown, labels: PropertyEntry[] | string = [], labelsSource?: string): Catalog {
@@ -205,7 +194,7 @@ function parseValues(where: string, raw: unknown) {
     const specKeys = spec && typeof spec === 'object' ? Object.keys(spec) : [];
     if (pairs.length !== 1 || !key || specKeys.some((k) => k !== 'renamed_from')) {
       throw new CatalogError(
-        `${where}: each value is a key or { key: { renamed_from: [...] } } (labels belong in types.properties)`,
+        `${where}: each value is a key or { key: { renamed_from: [...] } } (labels belong in the labels files)`,
       );
     }
     keys.push(key);
@@ -275,6 +264,11 @@ export class Catalog {
   readonly types: Map<string, ItemType>;
   readonly labels: CatalogLabels;
   private readonly validators = new Map<string, ValidateFunction>();
+
+  /** Language of the stored titles (search, sorting): the configured default language. */
+  locale: Locale = DEFAULT_LOCALE;
+  /** The packs it was put together from (see packs.ts). */
+  packs: Array<{ name: string; dir: string }> = [];
 
   constructor(types: Map<string, ItemType>, labels: CatalogLabels = new CatalogLabels(types)) {
     this.types = types;
@@ -361,7 +355,7 @@ export class Catalog {
    * Renders the title template. Whitespace-separated chunks that reference an
    * empty field are dropped, so "±{tolerance}%" disappears without a trace.
    */
-  title(typeName: string, data: ItemData, override?: string | null, locale: Locale = DEFAULT_LOCALE): string {
+  title(typeName: string, data: ItemData, override?: string | null, locale: Locale = this.locale): string {
     const t = this.get(typeName);
     const typeLabel = this.label(typeName, locale);
     const template = override || t?.title;
@@ -379,22 +373,22 @@ export class Catalog {
   }
 
   /** Type label in a language (falls back to the type name). */
-  label(typeName: string, locale: Locale = DEFAULT_LOCALE): string {
+  label(typeName: string, locale: Locale = this.locale): string {
     return this.labels.typeLabel(typeName, locale) ?? typeName;
   }
 
   /** Field label in a language (falls back to the key). */
-  fieldLabel(typeName: string, key: string, locale: Locale = DEFAULT_LOCALE): string {
+  fieldLabel(typeName: string, key: string, locale: Locale = this.locale): string {
     return this.labels.fieldLabel(typeName, key, locale) ?? key;
   }
 
   /** Enum value label in a language (falls back to the value). */
-  valueLabel(typeName: string, key: string, value: string, locale: Locale = DEFAULT_LOCALE): string {
+  valueLabel(typeName: string, key: string, value: string, locale: Locale = this.locale): string {
     return this.labels.valueLabel(typeName, key, value, locale) ?? value;
   }
 
   /** A value as shown in titles: SI with unit, enum value label, a true boolean as the field label. */
-  displayValue(typeName: string, key: string, v: unknown, locale: Locale = DEFAULT_LOCALE): string {
+  displayValue(typeName: string, key: string, v: unknown, locale: Locale = this.locale): string {
     if (v === undefined || v === null || v === '') return '';
     const f = this.get(typeName)?.fields.get(key);
     if (!f) return String(v);
@@ -434,7 +428,7 @@ export class Catalog {
   }
 
   /** Resolved type descriptions for the UI. */
-  toJSON(locale: Locale = DEFAULT_LOCALE): TypeInfo[] {
+  toJSON(locale: Locale = this.locale): TypeInfo[] {
     return [...this.types.values()].map((t) => ({
       name: t.name,
       label: this.label(t.name, locale),

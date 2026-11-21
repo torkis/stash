@@ -2,22 +2,22 @@
 
 A home inventory for electronic parts, screws and household consumables.
 Locations are identified by QR labels, item types and their fields come from
-`config/types.yaml`, and every stock change is logged.
+catalog packs (`config/catalog/`: electronics, hardware, household…), and
+every stock change is logged.
 
 Design decisions: [SPEC.md](SPEC.md).
 
 ## Layout
 
 ```
-config/types.yaml        item type catalog (inheritance, fields, title templates), language-neutral
-config/types.properties  labels of types, fields and enum values per language
-config/bom.yaml          BOM import: footprint names -> packages, connectors booked by hand
+config/catalog/          item type packs (core, electronics, hardware, household): types.yaml,
+                         labels.<locale>.properties, bom.yaml — see config/catalog/README.md
 packages/shared/         API types and i18n catalogs shared by server and web
 server/                  Node.js 26, Fastify, better-sqlite3 — TypeScript run directly
   migrations/            numbered SQL schema migrations (see its README)
   src/main.ts            server entry; src/cli.ts: maintenance commands
   src/startup.ts         migrations -> catalog evolution -> title/search refresh
-  src/catalog/           types.yaml loading, validation, titles, search text, evolution
+  src/catalog/           packs, validation, titles, search text, labels, evolution
   src/domain/            locations, items, stock & events, users, visibility
   src/transfer/          CSV import/export
   src/bom/               BOM import: parsing (Altium, KiCad, Eagle), footprints, matching, plans
@@ -53,9 +53,10 @@ earlier version. Details: [server/migrations/README.md](server/migrations/README
 
 ### Changing item types
 
-Edit `config/types.yaml`. Renames and removals must be declared
-(`renamed_from`, `removed_fields`; see SPEC 4). Check against a database
-before deploying:
+The catalog is made of packs in `config/catalog/` (format, labels, own packs
+and the `local` pack: [config/catalog/README.md](config/catalog/README.md)).
+Renames and removals must be declared (`renamed_from`, `removed_fields`; see
+SPEC 4). Check against a database before deploying:
 
 ```sh
 STASH_DB=data/stash.db node server/src/cli.ts catalog check
@@ -70,18 +71,16 @@ UI and server texts live in `packages/shared/src/locales/<locale>.json`
 (namespaces `server` and `web`, i18next syntax: `{{param}}`, plurals
 `key_one` / `key_other`). The API returns error codes plus a message in the
 request language: the user's setting (Account page), else `Accept-Language`,
-else `STASH_DEFAULT_LOCALE` (default `hu`). Item type and field labels and enum
-value labels are in `config/types.properties` (Java properties syntax:
-`[<type>.]<field>[.values.<value>][.<locale>]=text` for enum values and
-suggestions alike, a type prefix overrides
-the shared label for that type and its subtypes, a key without a locale applies
-to every language; see the file header). Stored titles and the search index use
-the default language, and search matches labels in every language.
+else `STASH_DEFAULT_LOCALE` (default `en`). Labels of item types, fields and
+enum values are in each pack's `labels.<locale>.properties`
+([config/catalog/README.md](config/catalog/README.md)). Stored titles and the
+search index use the default language, and search matches labels in every
+language.
 
 To add a language: add it to `LOCALES` in `packages/shared/src/i18n.ts`, copy
-a locale file and translate it (a test fails if keys differ), and add `.<locale>`
-labels to `config/types.properties` (`stash catalog check` lists missing ones;
-they fall back to the default language).
+a locale file and translate it (a test fails if keys differ), and add a
+`labels.<locale>.properties` to every pack (`stash catalog check` lists missing
+labels; they fall back to English).
 
 ## Deployment
 
@@ -89,7 +88,7 @@ The image runs the server and serves the web client. `docker-compose.yml` is
 an example; adjust it to your environment.
 
 ```sh
-mkdir -p data config && cp config/types.yaml config/types.properties config/bom.yaml config/   # or bring your own
+mkdir -p data config/catalog   # own packs and config/catalog/local/ go here (optional)
 docker compose up -d --build
 docker compose exec stash stash user add <name> --admin
 ```
@@ -97,12 +96,13 @@ docker compose exec stash stash user add <name> --admin
 | | |
 |---|---|
 | Data | `/data/stash.db` (SQLite, WAL) — back this up; automatic snapshots go to `/data/backups/` |
-| Item types | `/config/types.yaml` and `/config/types.properties`, mounted read-only; the bundled catalog is used if missing |
-| BOM import | `/config/bom.yaml` next to `types.yaml` (re-read for every BOM); the bundled one if missing |
+| Item types | bundled packs; own packs and the `local` pack in `/config/catalog/` (mounted read-only) |
+| `STASH_PACKS` | packs to load besides `core` and `local`, comma separated (default: every bundled pack) |
+| BOM import | `bom.yaml` of the packs, `local` first (re-read for every BOM) |
 | `PUBLIC_URL` | base URL encoded in label QR codes (`<PUBLIC_URL>/<location number>`); empty: the browser's address |
 | `TRUST_PROXY` | IP/CIDR of a reverse proxy whose `X-Forwarded-*` headers are trusted |
-| `STASH_DEFAULT_LOCALE` | `hu` (default) or `en` |
-| `STASH_CURRENCY` | ISO 4217 code for price fields (default `HUF`) |
+| `STASH_DEFAULT_LOCALE` | `en` (default) or `hu`; stored titles (search, sorting) use it |
+| `STASH_CURRENCY` | ISO 4217 code for price fields (default `EUR`) |
 | `TZ` | time zone for timestamps in generated texts |
 | `PORT`, `LOG_LEVEL`, `COOKIE_SECURE` | listen port (3000), log level, `false` only for plain-http development |
 
@@ -224,3 +224,8 @@ filtered by the user's visibility. Errors are `{ error: { code, message, params 
 
 - a BOM import page in the web UI (the API and the MCP tools exist)
 - XLSX BOMs
+
+## License
+
+[GNU Affero General Public License v3.0 or later](LICENSE). If you run a
+modified version for others over a network, offer them its source.

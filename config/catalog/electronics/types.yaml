@@ -1,35 +1,8 @@
-# Item type catalog. Rules: SPEC.md section 4.
-#
-# Field types: string, text, number, integer, boolean, enum, price, si, url
-# Labels of types, fields and enum values are in types.properties, per language.
-# Enum values are language-neutral keys stored in the database; a renamed
-# value keeps its old name for migration:  values: [ { new_key: { renamed_from: [old_key] } } ]
-# Suggestion lists are data, not translated.
-#
-# Field properties: required, default, unit, min, max, values (enum),
-#   suggestions (string: suggestion keys, labelled like enum values; free text
-#   still allowed, and a typed label in any language is stored as its key;
-#   number/integer: plain suggested numbers, any number allowed),
-#   renamed_from (list of old keys)
-# Type keys: parent, abstract, fields, title, min_stock,
-#   renamed_from (list of old type names), removed_fields (list of dropped keys)
-#
-# Title: {field} substitution; a whitespace-separated chunk is dropped when it
-# refers to an empty field ("±{tolerance}%"). SI fields are shown with units.
-#
-# Evolving the catalog: a new optional field can be added any time; a new
-# required field needs a default. Renaming or removing a field or type must
-# be declared (renamed_from / removed_fields) — undeclared changes that leave
-# stored data invalid stop the server. Check with: stash catalog check
+# Electronics pack: parts for building circuits. Packages, values with SI
+# units, connectors; bom.yaml maps PCB footprints for the BOM import.
+# Format: config/catalog/README.md
 
 types:
-  Item:
-    abstract: true
-    fields:
-      description: { type: text }
-
-  # --- Electronics -----------------------------------------------------------
-
   ElectronicPart:
     parent: Item
     abstract: true
@@ -171,63 +144,6 @@ types:
 
   Other Part:
     parent: ElectronicPart
-    fields:
-      name: { type: string, required: true }
-    title: "{name}"
-
-  # --- Screws, DIY -----------------------------------------------------
-
-  Screw:
-    parent: Item
-    abstract: true
-    fields:
-      head: { type: enum, values: [countersunk, pan, cylinder, hex] }
-      drive: { type: enum, values: [pz, ph, tx, hex_socket, slotted] }
-      material: { type: enum, values: [zinc, stainless, black] }
-
-  Metric Screw:
-    parent: Screw
-    fields:
-      thread: { type: enum, values: ["M2", "M2.5", "M3", "M4", "M5", "M6", "M8", "M10"], required: true }
-      length: { type: integer, unit: mm, required: true, min: 1 }
-    title: "{thread}x{length} {head} {drive}"
-
-  Wood Screw:
-    parent: Screw
-    fields:
-      diameter: { type: number, unit: mm, required: true }
-      length:   { type: integer, unit: mm, required: true, min: 1 }
-    title: "{diameter}x{length} {head} {drive}"
-
-  Drill Bit:
-    parent: Item
-    fields:
-      kind: { type: enum, required: true, values: [metal, wood, masonry, glass_tile] }
-      diameter: { type: number, unit: mm, required: true }
-    title: "{kind} Ø{diameter}mm"
-
-  # --- Household -------------------------------------------------------------
-
-  Household:
-    parent: Item
-    abstract: true
-    min_stock: 1
-    fields:
-      name: { type: string, required: true }
-      size: { type: string }
-      brand: { type: string }
-    title: "{name} {size}"
-
-  Food:
-    parent: Household
-
-  Supply:
-    parent: Household
-
-  # --- General -------------------------------------------------------------
-
-  Misc:
-    parent: Item
     fields:
       name: { type: string, required: true }
     title: "{name}"

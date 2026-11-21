@@ -12,18 +12,11 @@ import { createTransfer } from './transfer/transfer.ts';
 import { createBom } from './bom/bom.ts';
 import { createShopping } from './domain/shopping.ts';
 import { loadBomConfig } from './bom/footprint.ts';
-import { fileURLToPath } from 'node:url';
-
-/** The bundled BOM settings (footprints -> packages, connectors booked by hand). */
-export const BUNDLED_BOM_CONFIG = fileURLToPath(new URL('../../config/bom.yaml', import.meta.url));
+import { join } from 'node:path';
 
 export type Services = ReturnType<typeof createServices>;
 
-export function createServices(
-  db: Db,
-  catalog: Catalog,
-  { bomConfigPath = BUNDLED_BOM_CONFIG }: { bomConfigPath?: string } = {},
-) {
+export function createServices(db: Db, catalog: Catalog) {
   // items and locations reference each other; the thunk breaks the cycle
   let locationsRef: Locations | null = null;
   const items = createItems(db, catalog, () => locationsRef!);
@@ -65,7 +58,9 @@ export function createServices(
 
   // re-read on every analysis, so edits apply without a restart
   const shopping = createShopping(db, items);
-  const bom = createBom(db, catalog, items, stock, () => loadBomConfig(bomConfigPath));
+  // bom.yaml of every pack (local first, so its patterns win); re-read for every BOM
+  const bomFiles = [...catalog.packs].reverse().map((p) => join(p.dir, 'bom.yaml'));
+  const bom = createBom(db, catalog, items, stock, () => loadBomConfig(bomFiles));
 
   const transfer = createTransfer(db, catalog, { items, locations, stock, updateLocation });
   return { db, catalog, items, locations, stock, transfer, bom, shopping, updateLocation, overview };

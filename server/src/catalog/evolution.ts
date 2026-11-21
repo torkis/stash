@@ -1,5 +1,5 @@
-// Keeps stored item data consistent with config/types.yaml when the catalog
-// changes. Runs at startup (and via `stash catalog check`):
+// Keeps stored item data consistent with the catalog packs when the
+// catalog changes. Runs at startup (and via `stash catalog check`):
 //
 //   - type renamed      -> `renamed_from` on the type: items are re-typed
 //   - field renamed     -> `renamed_from` on the field: data key is moved

@@ -1,5 +1,5 @@
-// Labels of the item type catalog, from a Java-style properties file
-// (config/types.properties):
+// Labels of the item type catalog, from Java-style properties files
+// (config/catalog/<pack>/labels[.<locale>].properties):
 //
 //   [<type>.]<field>[.values.<value>][.<locale>]=text
 //   <type>[.<locale>]=text
@@ -22,6 +22,8 @@ export interface PropertyEntry {
   key: string;
   value: string;
   line: number;
+  /** File it came from, for messages. */
+  source?: string;
 }
 
 /** Parses Java .properties syntax (UTF-8): comments, continuations, escapes. */
@@ -67,7 +69,7 @@ export class CatalogLabels {
   private readonly texts = new Map<string, string>();
   private readonly types: Map<string, ItemType>;
 
-  constructor(types: Map<string, ItemType>, entries: PropertyEntry[] = [], source = 'types.properties') {
+  constructor(types: Map<string, ItemType>, entries: PropertyEntry[] = [], source = 'labels') {
     this.types = types;
     const byKey = new Map<string, string>();
     for (const t of types.values()) {
@@ -81,8 +83,8 @@ export class CatalogLabels {
       if (fieldKeys.has(k)) throw new LabelsError(`label key "${k}" is both a type and a field`);
     }
 
-    for (const { key, value, line } of entries) {
-      const where = `${source}:${line}: ${key}`;
+    for (const { key, value, line, source: file } of entries) {
+      const where = `${file ?? source}:${line}: ${key}`;
       const parts = key.split('.');
       const locale = isLocale(parts.at(-1)) ? (parts.pop() as Locale) : null;
       const typeName = byKey.get(parts[0] ?? '') ?? null;
@@ -93,7 +95,10 @@ export class CatalogLabels {
         continue;
       }
       const field = parts[0]!;
-      const owners = typeName ? [types.get(typeName)!] : [...types.values()];
+      // a type's label also covers the fields of its descendants
+      const owners = typeName
+        ? [...types.values()].filter((t) => t.name === typeName || t.ancestors.includes(typeName))
+        : [...types.values()];
       const defs = owners.map((t) => t.fields.get(field)).filter((f) => f !== undefined);
       if (!defs.length) {
         throw new LabelsError(`${where}: unknown ${typeName ? `field "${field}" of ${typeName}` : `type or field "${field}"`}`);

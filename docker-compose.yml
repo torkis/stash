@@ -3,8 +3,10 @@
 # After the first start, create the admin:
 #   docker compose exec stash stash user add <name> --admin
 #
-# Item types: ./config/types.yaml (the bundled catalog is used if it is
-# missing). After editing it:
+# Item types come in packs (core, electronics, hardware, household, …).
+# Own types, extensions and label overrides go into ./config/catalog/local/
+# (see config/catalog/README.md); own packs into ./config/catalog/<name>/.
+# After editing:
 #   docker compose run --rm stash stash catalog check
 #   docker compose restart stash
 # Schema migrations and declared catalog changes run at startup, after an
@@ -28,8 +30,11 @@ services:
       # TRUST_PROXY: 10.0.0.2
       # encoded in label QR codes as <PUBLIC_URL>/<location number>; keep it short
       # PUBLIC_URL: https://stash.example.com
-      # language when neither the user nor the browser chooses one (hu, en)
+      # language when neither the user nor the browser chooses one (en, hu; default en);
+      # stored titles (search, sorting) are in this language
       # STASH_DEFAULT_LOCALE: en
-      # currency of price fields (ISO 4217)
+      # currency of price fields (ISO 4217; default EUR)
       # STASH_CURRENCY: EUR
+      # item type packs besides core (and local); default: every bundled pack
+      # STASH_PACKS: electronics,hardware,household
       LOG_LEVEL: info

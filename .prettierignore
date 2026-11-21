@@ -3,4 +3,4 @@ web/dist
 data
 package-lock.json
 *.md
-config/types.yaml
+config/catalog/*/types.yaml

@@ -67,7 +67,7 @@ test('tools: search, read-only tokens cannot change stock', async () => {
   );
   const denied = await client.callTool({ name: 'stock_change', arguments: { item_id: itemId, delta: -1 } });
   assert.equal(denied.isError, true);
-  assert.match(JSON.stringify(denied.content), /olvas/);
+  assert.match(JSON.stringify(denied.content), /read only/);
   const missing = await client.callTool({ name: 'get_item', arguments: { id: 99999 } });
   assert.equal(missing.isError, true);
   await client.close();

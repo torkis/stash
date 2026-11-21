@@ -7,7 +7,9 @@ This document records the design decisions.
 
 - A **location** defines which **item types** it may hold. An item type's
   schema defines the data an item has.
-- Item types live in a version-controlled YAML file (`config/types.yaml`).
+- Item types live in version-controlled YAML **packs** (`config/catalog/<pack>/`:
+  core, electronics, hardware, household; own packs and a `local` pack for
+  one's changes in the config folder).
   They change rarely and mostly grow; every change to stored data is
   explicit (see 4. Catalog evolution).
 - Every stock change is a logged movement; the current quantity is their sum.
@@ -27,7 +29,7 @@ This document records the design decisions.
 | Backend | Fastify + TypeBox request schemas, `better-sqlite3`, ajv (item validation) |
 | Frontend | React + Vite (TypeScript), served by the backend |
 | Shared | `packages/shared`: API/domain types and i18n catalogs (i18next) |
-| Database | `./data/stash.db` (WAL); `types.yaml` mounted from `./config` |
+| Database | `./data/stash.db` (WAL); own catalog packs mounted from `./config` |
 | Access | behind a TLS-terminating reverse proxy with a short host name (see 7.) |
 | Backups | SQLite file (`VACUUM INTO` snapshots: before migrations, before catalog changes, `stash db backup`), plus the existing offsite backup |
 
@@ -67,7 +69,7 @@ This document records the design decisions.
   accordingly; grants made inside the subtree stay.
 - Computed with a recursive CTE.
 
-## 4. Item types (`config/types.yaml`)
+## 4. Item types (`config/catalog/`, format: config/catalog/README.md)
 
 ```yaml
 types:
@@ -113,7 +115,7 @@ same definitions.
 empty field are dropped (`±{tolerance}%` disappears). Without a title the
 item's `name` field is used. A location may override the template.
 
-**Catalog evolution** — changing `types.yaml` never silently loses data or
+**Catalog evolution** — changing the catalog never silently loses data or
 leaves items uneditable. At startup (and with `stash catalog check`) the
 server compares stored items with the catalog:
 
@@ -133,21 +135,23 @@ once with them.
 **System fields** (not in the schema): `id`, `type`, `location_id`,
 `quantity`, `min_stock` (per-item override), timestamps.
 
-**Localization of the catalog:** `types.yaml` is language-neutral; labels
-live in `types.properties` next to it (Java properties):
+**Localization of the catalog:** the types are language-neutral; labels
+live in each pack's `labels.<locale>.properties` (Java properties, one file
+per language) and `labels.properties` (language-neutral):
 
 ```properties
-kind.hu=Fajta                         # shared by every type with a "kind" field
-kind.en=Kind
-transistor.value.hu=Típus             # override for Transistor and its subtypes
-transistor.kind.values.npn=BJT NPN    # no locale: every language
-transistor.kind.values.thyristor.hu=tirisztor
-smd_transistor.hu=SMD tranzisztor     # type label (not inherited)
+# electronics/labels.hu.properties
+electronicpart.kind=Fajta             # for ElectronicPart and every descendant with "kind"
+transistor.value=Típus                # override for Transistor and its subtypes
+transistor.kind.values.thyristor=tirisztor
+smd_transistor=SMD tranzisztor        # type label (not inherited)
+# electronics/labels.properties
+transistor.kind.values.npn=BJT NPN    # the same in every language
 ```
 
 Lookup: the type, its ancestors (nearest first), then no type; each with the
-locale, then without; then the same in the default language; finally the raw
-key. Suggestion keys are labelled the same way (`.values.<key>`). Unknown
+locale, then without; then the same in English (the fallback language);
+finally the raw key. Suggestion keys are labelled the same way (`.values.<key>`). Unknown
 types, fields or values in the file are errors; `stash catalog
 check` lists missing labels. Enum values are stored as keys; `renamed_from` on
 a value migrates old stored values (and old CSV files still import). Item

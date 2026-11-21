@@ -1,13 +1,21 @@
 import { fileURLToPath } from 'node:url';
 import Database from 'better-sqlite3';
-import { loadCatalog, type Catalog } from '../src/catalog/catalog.ts';
+import type { Catalog } from '../src/catalog/catalog.ts';
+import { loadPacks, resolvePacks } from '../src/catalog/packs.ts';
 import { migrate } from '../src/db/migrations.ts';
 import { createServices } from '../src/services.ts';
 import type { Actor } from '@stash/shared/model';
 
-export const TYPES_PATH = fileURLToPath(new URL('../../config/types.yaml', import.meta.url));
+export const CATALOG_DIR = fileURLToPath(new URL('../../config/catalog', import.meta.url));
 
-export const catalog: Catalog = loadCatalog(TYPES_PATH);
+/** Every bundled pack, titles stored in Hungarian (as the tests expect). */
+export function bundledCatalog(): Catalog {
+  const c = loadPacks(resolvePacks({ bundledDir: CATALOG_DIR }));
+  c.locale = 'hu';
+  return c;
+}
+
+export const catalog: Catalog = bundledCatalog();
 
 export const admin: Actor = { id: 1, username: 'admin', role: 'admin', locale: null, lang: 'hu' };
 export const anna: Actor = { id: 2, username: 'anna', role: 'user', locale: null, lang: 'hu' };

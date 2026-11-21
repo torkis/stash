@@ -1,0 +1,19 @@
+# Household pack: food and supplies, with a minimum stock of 1.
+# Format: config/catalog/README.md
+
+types:
+  Household:
+    parent: Item
+    abstract: true
+    min_stock: 1
+    fields:
+      name: { type: string, required: true }
+      size: { type: string }
+      brand: { type: string }
+    title: "{name} {size}"
+
+  Food:
+    parent: Household
+
+  Supply:
+    parent: Household

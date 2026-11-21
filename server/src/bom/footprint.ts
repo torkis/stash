@@ -22,13 +22,16 @@ const glob = (p: string) =>
     'i',
   );
 
-export function loadBomConfig(path: string | null): BomConfig {
-  if (!path || !existsSync(path)) return { packages: [], manual: [] };
-  const raw = (parseYaml(readFileSync(path, 'utf8')) ?? {}) as { packages?: Record<string, unknown>; manual?: unknown[] };
-  return {
-    packages: Object.entries(raw.packages ?? {}).map(([p, pkg]) => ({ pattern: glob(p), package: String(pkg) })),
-    manual: (raw.manual ?? []).map((p) => glob(String(p))),
-  };
+/** Merges bom.yaml files; earlier files win for packages (pass the local pack first). */
+export function loadBomConfig(paths: string[]): BomConfig {
+  const config: BomConfig = { packages: [], manual: [] };
+  for (const path of paths) {
+    if (!existsSync(path)) continue;
+    const raw = (parseYaml(readFileSync(path, 'utf8')) ?? {}) as { packages?: Record<string, unknown>; manual?: unknown[] };
+    config.packages.push(...Object.entries(raw.packages ?? {}).map(([p, pkg]) => ({ pattern: glob(p), package: String(pkg) })));
+    config.manual.push(...(raw.manual ?? []).map((p) => glob(String(p))));
+  }
+  return config;
 }
 
 /** Metric chip size code (IPC, KiCad "…Metric") -> imperial. */

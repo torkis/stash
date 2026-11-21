@@ -115,7 +115,7 @@ test('an enum value outside the new list is a problem', () => {
   });
   const plan = planEvolution(db, v2);
   assert.equal(plan.problems.length, 1);
-  assert.match(plan.problems[0]!.message, /^size: nem választható érték/);
+  assert.match(plan.problems[0]!.message, /^size: not one of the allowed values/);
 });
 
 test('enum values declared with renamed_from are migrated to keys', () => {
