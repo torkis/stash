@@ -1,7 +1,8 @@
 # stash
 
 A self-hosted inventory for the things a household keeps in boxes and
-drawers: electronic parts, screws and drill bits, pantry food and supplies.
+drawers: electronic parts, screws and drill bits, fabric and yarn, 3D
+printing filament, pantry food and supplies.
 Every place gets a QR label, every item has typed fields (value, package,
 thread, length…), and every stock change is logged. Building a circuit board
 from a BOM takes one step with an AI assistant.
@@ -14,9 +15,12 @@ from a BOM takes one step with an AI assistant.
   and the item types it may hold. Stocktake mode counts a drawer in one go.
 - **Item types from catalog packs**: electronics (resistors, capacitors,
   semiconductors, ICs, connectors, modules), hardware (metric and wood screws,
-  drill bits) and household (food, supplies), or your own. Titles are built
-  from the fields (`10kΩ 0805 ±1%`, `M3x8 cylinder hex socket`), so items
-  stay consistent without typing names.
+  drill bits), household (food, supplies), sewing (fabric, thread, buttons,
+  zippers), yarn (yarn, needles, hooks) and 3D printing (filament, resin,
+  nozzles), or your own. Titles are built from the fields (`10kΩ 0805 ±1%`,
+  `M3x8 cylinder hex socket`, `Drops Nepal dark green 8910 blend`), so items
+  stay consistent without typing names. Quantities count pieces or a unit of
+  the type (cm of fabric, skeins of yarn); colour fields show a sample.
 - **Search** that understands values and types: `4k7` and `4.7k` find the
   same resistor, `resistor 0805` lists them all, in any of the languages.
 - **QR labels** for thermal label printers (made with a Niimbot D110), and a
@@ -85,11 +89,12 @@ Environment variables (see [docker-compose.yml](docker-compose.yml)):
 ## Item types
 
 The catalog is assembled from packs in [config/catalog/](config/catalog/):
-`core`, `electronics`, `hardware`, `household`. Each pack has a `types.yaml`
+`core`, `electronics`, `hardware`, `household`, `sewing`, `yarn`,
+`3d_printing` (choose with `STASH_PACKS`). Each pack has a `types.yaml`
 (types, fields, title format) and label files per language. Add your own
 types, fields, supplier lists or label overrides in
 `config/catalog/local/` without touching the bundled packs, or write a whole
-pack for another hobby (`config/catalog/sewing/`). Details and examples:
+pack for another hobby (`config/catalog/painting/`). Details and examples:
 [config/catalog/README.md](config/catalog/README.md).
 
 Catalog changes are checked against the stored data at startup; renames are

@@ -16,7 +16,7 @@ test('demo data fills an empty database only', () => {
       .events(admin, {})
       .map((e) => e.name)
       .sort(),
-    ['Greenhouse controller ×2', 'Initial stock', 'LCSC order #4711'],
+    ['Greenhouse controller ×2', 'Initial stock', 'LCSC order #4711', 'Summer dress'],
   );
   assert.equal(s.items.search(admin, { q: 'ams1117' }).length, 1);
   assert.throws(() => seedDemo(s, admin), { code: 'demo.notEmpty' });

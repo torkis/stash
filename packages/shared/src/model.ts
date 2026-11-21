@@ -5,7 +5,7 @@ import type { Locale } from './i18n.ts';
 /** Item field values keyed by field key, validated against the item type. */
 export type ItemData = Record<string, unknown>;
 
-export type FieldType = 'string' | 'text' | 'number' | 'integer' | 'boolean' | 'enum' | 'price' | 'si' | 'url';
+export type FieldType = 'string' | 'text' | 'number' | 'integer' | 'boolean' | 'enum' | 'price' | 'si' | 'url' | 'color';
 
 /** Field definition as sent to the UI (GET /api/types). */
 export interface FieldInfo {
@@ -34,6 +34,8 @@ export interface TypeInfo {
   abstract: boolean;
   title: string | null;
   minStock: number | null;
+  /** Unit of the quantity with its labels; null: pieces. */
+  quantityUnit: { key: string; one: string; other: string } | null;
   fields: FieldInfo[];
 }
 
@@ -125,6 +127,7 @@ export interface Movement {
   id: number;
   itemId: number;
   itemTitle: string;
+  itemType: string;
   delta: number;
   reason: MovementReason;
   fromLocationId: number | null;

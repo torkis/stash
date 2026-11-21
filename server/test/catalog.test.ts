@@ -64,7 +64,7 @@ test('invalid definitions are rejected', () => {
   const bad = [
     { types: { A: { parent: 'B' } } },
     { types: { A: { parent: 'B' }, B: { parent: 'A' } } },
-    { types: { A: { fields: { x: { type: 'color' } } } } },
+    { types: { A: { fields: { x: { type: 'colour' } } } } },
     { types: { A: { fields: { x: { type: 'enum' } } } } },
     { types: { A: { fields: { x: { type: 'enum', values: ['a'], default: 'b' } } } } },
     { types: { A: { title: '{nope}' } } },
@@ -98,4 +98,27 @@ test('prices: decimals to the cent, comma or point', () => {
   assert.equal(price(0.125), 0.13);
   assert.equal(price(12), 12);
   assert.equal(price(-1), 'field.min');
+});
+
+test('quantity units: inherited, labelled with singular and plural, in the type list', () => {
+  assert.equal(catalog.get('Yarn')!.quantityUnit, 'skein');
+  assert.equal(catalog.get('Button')!.quantityUnit, null);
+  assert.deepEqual(catalog.unitLabel('skein', 'en'), { one: 'skein', other: 'skeins' });
+  assert.deepEqual(catalog.unitLabel('skein', 'hu'), { one: 'gombolyag', other: 'gombolyag' });
+  assert.deepEqual(catalog.unitLabel('cm', 'hu'), { one: 'cm', other: 'cm' }); // codes need no label
+  const fabric = catalog.toJSON('en').find((t) => t.name === 'Fabric')!;
+  assert.deepEqual(fabric.quantityUnit, { key: 'cm', one: 'cm', other: 'cm' });
+  const doc = { types: { P: { quantity_unit: 'box' }, Q: { parent: 'P' } } };
+  assert.equal(createCatalog(doc).get('Q')!.quantityUnit, 'box');
+  assert.throws(() => createCatalog(doc, 'units.bag=bag'), /no type has the quantity unit "bag"/);
+  assert.throws(() => createCatalog({ types: { P: { quantity_unit: 'Box' } } }), /quantity_unit is a key/);
+});
+
+test('colour fields: hex in lower case, names and labels as keys, searchable', () => {
+  const v = catalog.validate('Yarn', { color: '#FFAA00' });
+  assert.ok(v.ok && v.data.color === '#ffaa00');
+  const named = catalog.validate('Yarn', { color: 'sötétzöld', brand: 'Drops', name: 'Nepal' });
+  assert.ok(named.ok && named.data.color === 'dark_green');
+  assert.equal(catalog.title('Yarn', named.data, null, 'en'), 'Drops Nepal dark green');
+  assert.ok(catalog.searchText('Yarn', named.data).includes('sötétzöld'));
 });

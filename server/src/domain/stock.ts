@@ -290,7 +290,7 @@ export function createStock(db: Db, items: Items) {
     }
     return db
       .prepare(
-        `${cte}SELECT m.id, m.item_id AS itemId, i.title AS itemTitle, m.delta, m.reason,
+        `${cte}SELECT m.id, m.item_id AS itemId, i.title AS itemTitle, i.type AS itemType, m.delta, m.reason,
                 m.from_location_id AS fromLocationId, m.to_location_id AS toLocationId,
                 m.note, u.username AS user, m.created_at AS createdAt,
                 m.event_id AS eventId, e.name AS eventName

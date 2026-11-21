@@ -99,12 +99,18 @@ types:
 **Field types:** `string`, `text` (multi-line), `number`, `integer`,
 `boolean`, `enum`, `price` (units of `STASH_CURRENCY`, to two decimals), `si` (`4k7`, `100n`, `2.2M` →
 stored as a number, shown with an SI prefix; farads never use milli), `url`
-(http/https only, opens in a new tab).
+(http/https only, opens in a new tab), `color` (a `#rrggbb` value or a name /
+suggestion key such as `dark_green`, shown with a colour sample).
 
 **Field properties:** `required`, `default`, `unit`, `min`/`max`,
 `values` (enum keys), `suggestions` (free text with suggested keys: a key or a
 label in any language is stored as the key, other text as typed; codes like
 `X7R` need no label).
+
+**Quantity unit:** `quantity_unit: cm` (inherited) makes the whole-number
+quantity count that unit instead of pieces (cm of fabric, skeins of yarn,
+spools of filament). Its labels are `units.<key>=singular|plural`; codes like
+`cm` need none.
 
 **Inheritance:** a child gets its parent's fields and may override them by
 key (e.g. `package` becomes an enum). The server resolves the chain at

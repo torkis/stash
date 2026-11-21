@@ -455,6 +455,8 @@ export function createMcpServer(s: Services, user: Actor, canWrite: boolean): Mc
           abstract: t.abstract,
           title: t.title,
           minStock: t.minStock,
+          // the quantity counts this unit (e.g. cm of fabric, skeins of yarn); null: pieces
+          quantityUnit: t.quantityUnit?.key ?? null,
           fields: t.fields.map((f) => ({
             key: f.key,
             label: f.label,

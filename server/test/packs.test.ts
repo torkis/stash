@@ -23,7 +23,7 @@ function configDir(files: Record<string, string>): string {
 test('core first, then the bundled packs; a subset can be chosen', () => {
   assert.deepEqual(
     resolvePacks({ bundledDir: CATALOG_DIR }).map((p) => p.name),
-    ['core', 'electronics', 'hardware', 'household'],
+    ['core', '3d_printing', 'electronics', 'hardware', 'household', 'sewing', 'yarn'],
   );
   const c = loadPacks(resolvePacks({ bundledDir: CATALOG_DIR, packs: ['household'] }));
   assert.ok(c.get('Food') && c.get('Misc'));

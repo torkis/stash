@@ -6,9 +6,16 @@ import { api, errorText } from '../api.ts';
 import { Loading } from '../components/common.tsx';
 import { useDialog } from '../components/Dialog.tsx';
 import { useApi } from '../hooks.ts';
+import { useSession } from '../session.ts';
+import { unitText } from '../units.tsx';
 
 /** Shopping list: parts to buy (grouped by supplier) and the items below their minimum. */
 export default function Shopping() {
+  const { typeMap } = useSession();
+  const withUnit = (type: string, n: number) => {
+    const u = unitText(typeMap[type], n);
+    return u ? `${n} ${u}` : String(n);
+  };
   const { t } = useTranslation();
   const dialog = useDialog();
   const { data, error, reload } = useApi<ShoppingList>('/shopping');
@@ -138,8 +145,11 @@ export default function Shopping() {
                 <Link to={`/items/${i.id}`} className="row-main">
                   <span className="title">{i.title}</span>
                   <span className="sub">
-                    {t('shopping.lowLine', { quantity: i.quantity, min: i.minStock ?? 0 })} ·{' '}
-                    {(i.location.shortName || i.location.name).replace(/\n/g, ' ')}
+                    {t('shopping.lowLine', {
+                      quantity: withUnit(i.type, i.quantity),
+                      min: withUnit(i.type, i.minStock ?? 0),
+                    })}{' '}
+                    · {(i.location.shortName || i.location.name).replace(/\n/g, ' ')}
                     {i.data.supplier ? <> · {String(i.data.supplier)}</> : null}
                   </span>
                 </Link>

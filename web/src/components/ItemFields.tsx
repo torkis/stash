@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { FieldInfo, ItemData, TypeInfo } from '@stash/shared/model';
 import type { FieldError } from '../api.ts';
 import i18n, { fmtPrice } from '../i18n.ts';
+import { cssToHex, swatchColor } from '../units.tsx';
 
 export type FormValues = Record<string, string | boolean>;
 
@@ -87,6 +88,32 @@ export default function ItemFields({
               <input id={id} placeholder={t('fields.siPlaceholder')} value={v} onChange={(e) => set(f.key, e.target.value)} />
             );
             break;
+          case 'color': {
+            // a name or suggestion (with labels), or a colour picked as #hex
+            const stored = (f.suggestions ?? []).find((x) => (f.valueLabels?.[x] ?? x) === v) ?? v;
+            const css = swatchColor(stored);
+            const hex = (css && cssToHex(css)) ?? '#808080';
+            input = (
+              <span className="color-input">
+                <input
+                  id={id}
+                  list={f.suggestions ? `${id}-list` : undefined}
+                  value={v}
+                  onChange={(e) => set(f.key, e.target.value)}
+                />
+                <Swatch value={stored} />
+                <input type="color" value={hex} onChange={(e) => set(f.key, e.target.value)} aria-label={t('fields.pickColor')} />
+                {f.suggestions && (
+                  <datalist id={`${id}-list`}>
+                    {f.suggestions.map((x) => (
+                      <option key={x} value={f.valueLabels?.[x] ?? x} />
+                    ))}
+                  </datalist>
+                )}
+              </span>
+            );
+            break;
+          }
           case 'url':
             input = <input id={id} type="url" placeholder="https://" value={v} onChange={(e) => set(f.key, e.target.value)} />;
             break;
@@ -123,8 +150,14 @@ export default function ItemFields({
   );
 }
 
+/** A small colour sample, if the value names a colour. */
+function Swatch({ value }: { value: string }) {
+  const c = swatchColor(value);
+  return c ? <span className="swatch" style={{ background: c }} /> : null;
+}
+
 /** Text suggestions are keys shown as labels; numeric ones are plain numbers. */
-const isText = (f: FieldInfo) => f.type === 'string' || f.type === 'text';
+const isText = (f: FieldInfo) => f.type === 'string' || f.type === 'text' || f.type === 'color';
 
 /** Form order: required fields first, multi-line text last, otherwise definition order. */
 export function orderFields(fields: FieldInfo[]): FieldInfo[] {
@@ -186,6 +219,12 @@ export function displayField(f: FieldInfo, v: unknown): ReactNode {
   if (f.type === 'boolean') return i18n.t(v ? 'common.yes' : 'common.no');
   if (f.type === 'price') return fmtPrice(Number(v));
   if (f.type === 'enum') return f.valueLabels?.[String(v)] ?? String(v);
+  if (f.type === 'color')
+    return (
+      <>
+        <Swatch value={String(v)} /> {f.valueLabels?.[String(v)] ?? String(v)}
+      </>
+    );
   if (isText(f) && f.valueLabels?.[String(v)]) return f.valueLabels[String(v)];
   if (f.type === 'url') {
     const url = String(v);

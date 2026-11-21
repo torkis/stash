@@ -150,6 +150,26 @@ const TREE: DemoLocation[] = [
         ],
       },
       {
+        name: '3D printer shelf',
+        shortName: '3DP',
+        allowedTypes: ['3D Printing Supply'],
+        items: [
+          {
+            type: 'Filament',
+            data: { material: 'PLA', color: 'black', finish: 'matte', brand: 'Prusament', net_weight: 1000 },
+            quantity: 2,
+          },
+          {
+            type: 'Filament',
+            data: { material: 'PETG', color: 'orange', brand: 'Prusament', net_weight: 1000 },
+            quantity: 1,
+            minStock: 1,
+          },
+          { type: 'Filament', data: { material: 'TPU', color: 'transparent', net_weight: 500, dried: true }, quantity: 1 },
+          { type: 'Nozzle', data: { system: 'V6', diameter: 0.4, material: 'hardened_steel' }, quantity: 3 },
+        ],
+      },
+      {
         name: 'Drill bits',
         shortName: 'DRILL',
         allowedTypes: ['Drill Bit'],
@@ -158,6 +178,70 @@ const TREE: DemoLocation[] = [
           { type: 'Drill Bit', data: { kind: 'metal', diameter: 3.3 }, quantity: 1 },
           { type: 'Drill Bit', data: { kind: 'wood', diameter: 6 }, quantity: 1 },
           { type: 'Drill Bit', data: { kind: 'masonry', diameter: 8 }, quantity: 1 },
+        ],
+      },
+    ],
+  },
+  {
+    name: 'Craft room',
+    shortName: 'CRAFT',
+    children: [
+      {
+        name: 'Yarn basket',
+        shortName: 'YARN',
+        allowedTypes: ['Yarn Craft'],
+        items: [
+          {
+            type: 'Yarn',
+            data: {
+              brand: 'Drops',
+              name: 'Nepal',
+              fiber: 'blend',
+              weight: 'aran',
+              color: 'dark_green',
+              color_code: '8910',
+              ball_weight: 50,
+              length: 75,
+            },
+            quantity: 6,
+          },
+          {
+            type: 'Yarn',
+            data: {
+              brand: 'Drops',
+              name: 'Baby Merino',
+              fiber: 'merino',
+              weight: 'fingering',
+              color: 'light_blue',
+              color_code: '11',
+            },
+            quantity: 3,
+          },
+          {
+            type: 'Yarn',
+            data: { name: 'Cotton 8', fiber: 'cotton', weight: 'sport', color: 'yellow' },
+            quantity: 1,
+            minStock: 2,
+          },
+          { type: 'Knitting Needle', data: { kind: 'circular', size: 4.5, length: 80, material: 'bamboo' }, quantity: 1 },
+          { type: 'Crochet Hook', data: { size: 3.5, material: 'metal' }, quantity: 2 },
+        ],
+      },
+      {
+        name: 'Fabric shelf',
+        shortName: 'SEW',
+        allowedTypes: ['Sewing Supply'],
+        items: [
+          { type: 'Fabric', data: { material: 'cotton', color: 'navy', pattern: 'dotted', width: 145 }, quantity: 180 },
+          { type: 'Fabric', data: { material: 'jersey', color: 'gray', width: 160 }, quantity: 90 },
+          {
+            type: 'Sewing Thread',
+            data: { brand: 'Gütermann', material: 'polyester', color: 'navy', color_code: '310', length: 100 },
+            quantity: 2,
+          },
+          { type: 'Button', data: { diameter: 15, holes: 4, color: 'brown', material: 'wood' }, quantity: 24 },
+          { type: 'Zipper', data: { kind: 'invisible', length: 20, color: 'black' }, quantity: 3 },
+          { type: 'Trim', data: { kind: 'elastic', width: 20, color: 'white' }, quantity: 250 },
         ],
       },
     ],
@@ -236,6 +320,10 @@ export function seedDemo(s: Services, admin: Actor): { locations: number; items:
       s.stock.change(admin, id(key), { delta, event: 'Greenhouse controller ×2', note: 'v1.1 boards' });
     s.stock.change(admin, id('Metric Screw M3 8'), { delta: -8, note: 'Printer enclosure' });
     s.stock.change(admin, id('Food Pasta'), { delta: -1 });
+    s.stock.change(admin, id('Fabric cotton'), { delta: -60, event: 'Summer dress' });
+    s.stock.change(admin, id('Sewing Thread'), { delta: -1, event: 'Summer dress' });
+    s.stock.change(admin, id('Zipper'), { delta: -1, event: 'Summer dress' });
+    s.stock.change(admin, id('Filament PETG'), { delta: -1, note: 'Printer enclosure' });
     s.stock.change(admin, id('Food Canned tomatoes'), { delta: -2 });
 
     s.shopping.add(admin, { itemId: id('SMD Transistor AO3400'), quantity: 20, supplier: 'LCSC' });

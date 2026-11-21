@@ -220,7 +220,8 @@ button.link {
 }
 .form label > input,
 .form label > select,
-.form label > textarea {
+.form label > textarea,
+.form .color-input input {
   color: var(--text);
   font-size: 1rem;
 }
@@ -1106,4 +1107,32 @@ button.section-toggle {
   .stocktake-bar {
     bottom: calc(4.4rem + env(safe-area-inset-bottom));
   }
+}
+
+/* quantity units and colour fields */
+.unit {
+  font-weight: 400;
+  font-size: 0.85em;
+  color: var(--muted);
+}
+.swatch {
+  display: inline-block;
+  width: 0.9em;
+  height: 0.9em;
+  border-radius: 50%;
+  border: 1px solid rgb(0 0 0 / 0.2);
+  vertical-align: -0.1em;
+}
+.color-input {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.color-input input:first-child {
+  flex: 1;
+}
+.color-input input[type='color'] {
+  width: 2.5rem;
+  height: 2.2rem;
+  padding: 0.1rem;
 }

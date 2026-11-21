@@ -8,6 +8,7 @@ import MovementList from '../components/MovementList.tsx';
 import { useDialog } from '../components/Dialog.tsx';
 import { fmtDate } from '../i18n.ts';
 import { useApi } from '../hooks.ts';
+import { Unit } from '../units.tsx';
 
 /** One event: what it used or added per item, and its movements. */
 export default function Event() {
@@ -23,10 +24,10 @@ export default function Event() {
 
   // net change per item, in order of first appearance (newest first)
   const totals = useMemo(() => {
-    const map = new Map<number, { itemId: number; itemTitle: string; delta: number }>();
+    const map = new Map<number, { itemId: number; itemTitle: string; itemType: string; delta: number }>();
     for (const m of ev?.movements ?? []) {
       if (m.reason === 'move') continue;
-      const row = map.get(m.itemId) ?? { itemId: m.itemId, itemTitle: m.itemTitle, delta: 0 };
+      const row = map.get(m.itemId) ?? { itemId: m.itemId, itemTitle: m.itemTitle, itemType: m.itemType, delta: 0 };
       row.delta += m.delta;
       map.set(m.itemId, row);
     }
@@ -165,7 +166,10 @@ export default function Event() {
                 <Link to={`/items/${r.itemId}`} className="row-main">
                   <span className="title">{r.itemTitle}</span>
                 </Link>
-                <span className={`delta ${r.delta < 0 ? 'neg' : 'pos'}`}>{r.delta > 0 ? `+${r.delta}` : r.delta}</span>
+                <span className={`delta ${r.delta < 0 ? 'neg' : 'pos'}`}>
+                  {r.delta > 0 ? `+${r.delta}` : r.delta}
+                  <Unit type={r.itemType} n={r.delta} />
+                </span>
               </li>
             ))}
           </ul>

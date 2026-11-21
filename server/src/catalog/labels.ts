@@ -3,6 +3,7 @@
 //
 //   [<type>.]<field>[.values.<value>][.<locale>]=text
 //   <type>[.<locale>]=text
+//   units.<unit>[.<locale>]=singular|plural     (quantity units, see quantity_unit)
 //
 // <value> is an enum value or a suggestion key of the field.
 //
@@ -17,6 +18,9 @@ import { DEFAULT_LOCALE, LOCALES, isLocale, type Locale } from '@stash/shared/i1
 import type { ItemType } from './catalog.ts';
 
 export class LabelsError extends Error {}
+
+/** Key prefix of quantity unit labels. */
+const UNITS = 'units';
 
 export interface PropertyEntry {
   key: string;
@@ -82,11 +86,19 @@ export class CatalogLabels {
     for (const k of byKey.keys()) {
       if (fieldKeys.has(k)) throw new LabelsError(`label key "${k}" is both a type and a field`);
     }
+    if (byKey.has(UNITS) || fieldKeys.has(UNITS)) throw new LabelsError(`"${UNITS}" is reserved for quantity unit labels`);
+    const units = new Set([...types.values()].map((t) => t.quantityUnit).filter((u) => u !== null));
 
     for (const { key, value, line, source: file } of entries) {
       const where = `${file ?? source}:${line}: ${key}`;
       const parts = key.split('.');
       const locale = isLocale(parts.at(-1)) ? (parts.pop() as Locale) : null;
+      if (parts[0] === UNITS) {
+        const unit = parts.slice(1).join('.');
+        if (!units.has(unit)) throw new LabelsError(`${where}: no type has the quantity unit "${unit}"`);
+        this.texts.set(lookupKey(UNITS, null, unit, locale), value);
+        continue;
+      }
       const typeName = byKey.get(parts[0] ?? '') ?? null;
       if (typeName) parts.shift();
       if (!parts.length) {
@@ -145,6 +157,11 @@ export class CatalogLabels {
     return this.find(this.scopes(typeName), field, value, locale);
   }
 
+  /** "singular|plural" (or one form) of a quantity unit. */
+  unitLabel(unit: string, locale: Locale): string | undefined {
+    return this.find([UNITS], null, unit, locale);
+  }
+
   /**
    * Labels missing in a locale (the UI would show the raw key or the
    * default-language text): types, fields, the values of enums that have at
@@ -156,6 +173,12 @@ export class CatalogLabels {
     const out: Array<{ locale: Locale; what: string }> = [];
     const reported = new Set<string>();
     for (const locale of LOCALES) {
+      // units labelled in some language (codes like "cm" need none)
+      for (const unit of new Set([...this.types.values()].map((t) => t.quantityUnit))) {
+        if (unit === null) continue;
+        const labelled = LOCALES.some((l) => this.findExact([UNITS], null, unit, l));
+        if (labelled && !this.findExact([UNITS], null, unit, locale)) out.push({ locale, what: `units.${unit}` });
+      }
       for (const t of this.types.values()) {
         if (!this.findExact([t.name], null, null, locale)) out.push({ locale, what: `type ${t.name}` });
         for (const [key, f] of t.fields) {

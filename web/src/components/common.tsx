@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { Item, ItemWithLocation, LocationRef } from '@stash/shared/model';
 import { api, ApiError } from '../api.ts';
 import StockDialog from './StockDialog.tsx';
+import { Unit } from '../units.tsx';
 
 export function Loading({ error }: { error?: Error | null }) {
   const { t } = useTranslation();
@@ -68,6 +69,7 @@ export function StockControl<T extends Item>({ item, onChange }: { item: T; onCh
         aria-label={t('stock.setExact')}
       >
         {item.quantity}
+        <Unit type={item.type} n={item.quantity} />
       </button>
       <button className="round" disabled={busy} onClick={() => send({ delta: 1 })} aria-label={t('stock.add')}>
         +

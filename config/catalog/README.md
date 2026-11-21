@@ -8,6 +8,9 @@ The catalog is put together from **packs**, one folder per hobby or field:
 | `electronics` | resistors, capacitors, semiconductors, ICs, connectors, modules; `bom.yaml` for the BOM import |
 | `hardware` | screws, drill bits |
 | `household` | food and supplies (minimum stock 1) |
+| `sewing` | fabric (in cm), thread, buttons, zippers, trims, machine needles, patterns |
+| `yarn` | yarn (in skeins), knitting needles, crochet hooks |
+| `3d_printing` | filament (in spools), resin, nozzles, printer parts |
 
 A pack folder holds:
 
@@ -40,7 +43,7 @@ extend:
 ```
 
 `extend:` may add fields or change properties of existing ones (shallow
-merge), and set `title` or `min_stock`. A type defined in two packs is an
+merge), and set `title`, `min_stock` or `quantity_unit`. A type defined in two packs is an
 error.
 
 ## types.yaml
@@ -56,13 +59,16 @@ types:
 ```
 
 - **Field types:** `string`, `text`, `number`, `integer`, `boolean`, `enum`,
-  `price`, `si` (value with SI prefixes: 4k7, 100n), `url`.
+  `price` (to the cent), `si` (value with SI prefixes: 4k7, 100n), `url`,
+  `color` (`#rrggbb`, or a name / suggestion key; a key that is a CSS colour
+  name with `_` removed, like `dark_green`, gets a colour sample).
 - **Field properties:** `required`, `default`, `unit`, `min`, `max`, `values`
   (enum keys), `suggestions` (strings: keys labelled like enum values, free text
   still allowed, a typed label in any language is stored as its key; numbers:
   plain suggested numbers), `renamed_from` (old keys).
 - **Type keys:** `parent`, `abstract`, `fields`, `title`, `min_stock`,
-  `renamed_from` (old type names), `removed_fields` (dropped keys).
+  `quantity_unit` (what the quantity counts, e.g. `cm`, `skein`; default:
+  pieces), `renamed_from` (old type names), `removed_fields` (dropped keys).
 - **Title:** `{field}` substitution; a whitespace-separated chunk is dropped
   when it refers to an empty field ("±{tolerance}%"). SI values are shown with
   units, enum values and suggestions with their labels.
@@ -86,6 +92,7 @@ screw=Csavar                               # type label
 screw.head=Fej                             # field label, for Screw and its descendants
 screw.head.values.countersunk=süllyesztett # enum value / suggestion label
 description=Leírás                         # without a type: every type with this field
+units.skein=gombolyag                      # quantity unit (English: skein|skeins, singular|plural)
 ```
 
 `<type>` is the type name in lower case with `_` for other characters

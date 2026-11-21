@@ -1,0 +1,73 @@
+# Sewing pack: fabric, thread, notions, needles, patterns.
+# Format: config/catalog/README.md
+
+types:
+  Sewing Supply:
+    parent: Item
+    abstract: true
+    fields:
+      brand: { type: string }
+
+  Fabric:
+    parent: Sewing Supply
+    quantity_unit: cm
+    fields:
+      material: { type: string, required: true, suggestions: [cotton, linen, wool, silk, polyester, viscose, jersey, fleece, denim, felt, tulle, lining, interfacing] }
+      color:    { type: color, suggestions: [black, white, gray, beige, brown, red, dark_red, pink, orange, yellow, green, dark_green, olive, light_blue, blue, navy, turquoise, purple, natural, multicolor] }
+      pattern:  { type: string, suggestions: [solid, striped, checked, dotted, floral, printed] }
+      width:    { type: integer, unit: cm, suggestions: [90, 140, 150, 160] }
+      weight:   { type: integer, unit: g/m² }
+      name:     { type: string }
+    title: "{name} {material} {color} {pattern} {width}cm"
+
+  Sewing Thread:
+    parent: Sewing Supply
+    quantity_unit: thread_spool
+    fields:
+      material:   { type: string, suggestions: [polyester, cotton, silk, elastic, metallic, embroidery] }
+      color:      { type: color, suggestions: [black, white, gray, beige, brown, red, dark_red, pink, orange, yellow, green, dark_green, olive, light_blue, blue, navy, turquoise, purple, natural, multicolor] }
+      color_code: { type: string }
+      length:     { type: integer, unit: m, suggestions: [100, 200, 500, 1000] }
+    title: "{brand} {material} {color} {color_code} {length}m"
+
+  Button:
+    parent: Sewing Supply
+    fields:
+      diameter: { type: number, unit: mm, required: true }
+      holes:    { type: integer, suggestions: [2, 4] }
+      material: { type: string, suggestions: [plastic, metal, wood, shell, coconut, covered] }
+      color:    { type: color, suggestions: [black, white, gray, beige, brown, red, dark_red, pink, orange, yellow, green, dark_green, olive, light_blue, blue, navy, turquoise, purple, natural, multicolor, gold, silver] }
+    title: "Ø{diameter}mm {color} {material}"
+
+  Zipper:
+    parent: Sewing Supply
+    fields:
+      kind:       { type: enum, values: [coil, metal, molded, invisible] }
+      length:     { type: integer, unit: cm, required: true, min: 1 }
+      separating: { type: boolean }
+      color:      { type: color, suggestions: [black, white, gray, beige, brown, red, dark_red, pink, orange, yellow, green, dark_green, olive, light_blue, blue, navy, turquoise, purple, natural, multicolor, gold, silver] }
+    title: "{kind} {length}cm {color} {separating}"
+
+  Trim:
+    parent: Sewing Supply
+    quantity_unit: cm
+    fields:
+      kind:  { type: string, required: true, suggestions: [elastic, bias_tape, ribbon, lace, cord, piping, hook_and_loop, twill_tape] }
+      width: { type: number, unit: mm }
+      color: { type: color, suggestions: [black, white, gray, beige, brown, red, dark_red, pink, orange, yellow, green, dark_green, olive, light_blue, blue, navy, turquoise, purple, natural, multicolor, gold, silver] }
+    title: "{kind} {width}mm {color}"
+
+  Sewing Needle:
+    parent: Sewing Supply
+    fields:
+      kind: { type: string, required: true, suggestions: [universal, jersey, stretch, denim, leather, microtex, quilting, embroidery, twin, hand] }
+      size: { type: string, suggestions: ["60/8", "70/10", "80/12", "90/14", "100/16", "110/18"] }
+    title: "{kind} {size}"
+
+  Sewing Pattern:
+    parent: Sewing Supply
+    fields:
+      name:    { type: string, required: true }
+      garment: { type: string, suggestions: [dress, skirt, trousers, shirt, top, jacket, coat, bag, toy, accessory] }
+      sizes:   { type: string }
+    title: "{brand} {name} {sizes}"

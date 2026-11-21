@@ -346,7 +346,8 @@
       "reverts": "This reverts:"
     },
     "fields": {
-      "siPlaceholder": "e.g. 4k7, 100n, 2.2M"
+      "siPlaceholder": "e.g. 4k7, 100n, 2.2M",
+      "pickColor": "Pick a colour"
     },
     "users": {
       "title": "Accounts",

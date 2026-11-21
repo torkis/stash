@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { Movement } from '@stash/shared/model';
 import { fmtDate } from '../i18n.ts';
+import { Unit } from '../units.tsx';
 
 /**
  * Stock movement log. `showItem` links each row to its item (event and
@@ -57,7 +58,10 @@ export default function MovementList({
             </span>
           </span>
           {m.reason !== 'move' && (
-            <span className={`delta ${m.delta < 0 ? 'neg' : 'pos'}`}>{m.delta > 0 ? `+${m.delta}` : m.delta}</span>
+            <span className={`delta ${m.delta < 0 ? 'neg' : 'pos'}`}>
+              {m.delta > 0 ? `+${m.delta}` : m.delta}
+              <Unit type={m.itemType} n={m.delta} />
+            </span>
           )}
         </li>
       ))}

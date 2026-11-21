@@ -1,0 +1,40 @@
+# Yarn pack: yarn, knitting needles, crochet hooks.
+# Format: config/catalog/README.md
+
+types:
+  Yarn Craft:
+    parent: Item
+    abstract: true
+    fields:
+      brand: { type: string }
+
+  Yarn:
+    parent: Yarn Craft
+    quantity_unit: skein
+    fields:
+      name:        { type: string }
+      fiber:       { type: string, suggestions: [wool, merino, alpaca, mohair, cashmere, cotton, linen, silk, bamboo, acrylic, polyamide, blend] }
+      weight:      { type: enum, values: [lace, fingering, sport, dk, worsted, aran, bulky, super_bulky] }
+      color:       { type: color, suggestions: [black, white, gray, beige, brown, red, dark_red, pink, orange, yellow, green, dark_green, olive, light_blue, blue, navy, turquoise, purple, natural, multicolor] }
+      color_code:  { type: string }
+      dye_lot:     { type: string }
+      ball_weight: { type: integer, unit: g, suggestions: [25, 50, 100, 200] }
+      length:      { type: integer, unit: m }
+      needle_size: { type: string }
+    title: "{brand} {name} {color} {color_code} {fiber}"
+
+  Knitting Needle:
+    parent: Yarn Craft
+    fields:
+      kind:     { type: enum, required: true, values: [straight, circular, double_pointed, interchangeable_tip, cable] }
+      size:     { type: number, unit: mm, suggestions: [2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 7, 8, 10, 12] }
+      length:   { type: integer, unit: cm }
+      material: { type: string, suggestions: [metal, bamboo, wood, plastic, carbon] }
+    title: "{kind} {size}mm {length}cm {material}"
+
+  Crochet Hook:
+    parent: Yarn Craft
+    fields:
+      size:     { type: number, unit: mm, required: true, suggestions: [2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 7, 8, 10, 12] }
+      material: { type: string, suggestions: [metal, bamboo, wood, plastic, carbon] }
+    title: "{size}mm {material}"

@@ -346,7 +346,8 @@
       "reverts": "Ez a visszavonása ennek:"
     },
     "fields": {
-      "siPlaceholder": "pl. 4k7, 100n, 2.2M"
+      "siPlaceholder": "pl. 4k7, 100n, 2.2M",
+      "pickColor": "Szín választása"
     },
     "users": {
       "title": "Fiókok",

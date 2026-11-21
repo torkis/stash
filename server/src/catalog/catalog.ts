@@ -32,14 +32,15 @@ export const FIELD_TYPES = [
   'price',
   'si',
   'url',
+  'color',
 ] as const satisfies readonly FieldType[];
 
 /** Field types that may have a suggestion list. Text suggestions are keys with labels. */
-const SUGGESTIBLE = new Set<FieldType>(['string', 'text', 'number', 'integer']);
-const isText = (f: FieldDef) => f.type === 'string' || f.type === 'text';
+const SUGGESTIBLE = new Set<FieldType>(['string', 'text', 'color', 'number', 'integer']);
+const isText = (f: FieldDef) => f.type === 'string' || f.type === 'text' || f.type === 'color';
 
 const FIELD_KEYS = ['type', 'required', 'default', 'unit', 'min', 'max', 'values', 'suggestions', 'renamed_from'];
-const TYPE_KEYS = ['parent', 'abstract', 'fields', 'title', 'min_stock', 'renamed_from', 'removed_fields'];
+const TYPE_KEYS = ['parent', 'abstract', 'fields', 'title', 'min_stock', 'quantity_unit', 'renamed_from', 'removed_fields'];
 
 export interface FieldDef {
   type: FieldType;
@@ -64,6 +65,8 @@ export interface ItemType {
   fields: Map<string, FieldDef>;
   title: string | null;
   minStock: number | null;
+  /** Unit of the quantity (a key with labels, e.g. "skein", "cm"); null: pieces. */
+  quantityUnit: string | null;
   renamedFrom: string[];
   removedFields: string[];
 }
@@ -79,6 +82,7 @@ interface RawType {
   fields?: Record<string, RawField>;
   title?: string;
   min_stock?: number;
+  quantity_unit?: string;
   renamed_from?: string[];
   removed_fields?: string[];
 }
@@ -125,9 +129,12 @@ export function createCatalog(doc: unknown, labels: PropertyEntry[] | string = [
       fields,
       title: def.title ?? parent?.title ?? null,
       minStock: def.min_stock ?? parent?.minStock ?? null,
+      quantityUnit: def.quantity_unit ?? parent?.quantityUnit ?? null,
       renamedFrom: stringList(name, 'renamed_from', def.renamed_from),
       removedFields: stringList(name, 'removed_fields', def.removed_fields),
     };
+    if (type.quantityUnit !== null && !/^[a-z][a-z0-9_]*$/.test(String(type.quantityUnit)))
+      throw new CatalogError(`${name}: quantity_unit is a key of lowercase letters, digits, underscore`);
     if (type.title) {
       for (const [, key] of type.title.matchAll(/\{(\w+)\}/g)) {
         if (!fields.has(key!)) throw new CatalogError(`${name}: title refers to an unknown field: {${key}}`);
@@ -231,7 +238,7 @@ function checkField(typeName: string, key: string, f: FieldDef): FieldDef {
       throw new CatalogError(`${where}: suggestions must be a list`);
     } else {
       f.suggestions = f.suggestions.map(String);
-      if (f.type !== 'string' && f.type !== 'text') {
+      if (!isText(f)) {
         // numeric suggestions (e.g. connector pitch) are plain numbers, no labels
         const bad = f.suggestions.filter((x) => Number.isNaN(Number(x)));
         if (bad.length) throw new CatalogError(`${where}: suggestions of a ${f.type} field must be numbers: ${bad.join(', ')}`);
@@ -387,6 +394,12 @@ export class Catalog {
     return this.labels.valueLabel(typeName, key, value, locale) ?? value;
   }
 
+  /** Singular and plural label of a quantity unit ("skein|skeins"; one form for both if there is no "|"). */
+  unitLabel(unit: string, locale: Locale = this.locale): { one: string; other: string } {
+    const [one, other] = (this.labels.unitLabel(unit, locale) ?? unit).split('|').map((x) => x.trim());
+    return { one: one!, other: other || one! };
+  }
+
   /** A value as shown in titles: SI with unit, enum value label, a true boolean as the field label. */
   displayValue(typeName: string, key: string, v: unknown, locale: Locale = this.locale): string {
     if (v === undefined || v === null || v === '') return '';
@@ -437,6 +450,7 @@ export class Catalog {
       abstract: t.abstract,
       title: t.title,
       minStock: t.minStock,
+      quantityUnit: t.quantityUnit ? { key: t.quantityUnit, ...this.unitLabel(t.quantityUnit, locale) } : null,
       fields: [...t.fields].map(([key, f]) => {
         const { renamedFrom: _renamed, valueRenames: _valueRenames, ...rest } = f;
         return {
@@ -462,6 +476,10 @@ function jsonSchema(t: ItemType): object {
     switch (f.type) {
       case 'string':
       case 'text':
+        p.type = 'string';
+        p.minLength = 1;
+        break;
+      case 'color':
         p.type = 'string';
         p.minLength = 1;
         break;
@@ -517,6 +535,9 @@ function normalize(f: FieldDef, value: unknown): unknown {
     }
     case 'si':
       return parseSi(value, f.unit) ?? value;
+    case 'color':
+      // #RGB / #RRGGBB in lower case; names and suggestion keys as typed
+      return typeof value === 'string' && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(value) ? value.toLowerCase() : value;
     case 'boolean':
       if (value === 'true') return true;
       if (value === 'false') return false;

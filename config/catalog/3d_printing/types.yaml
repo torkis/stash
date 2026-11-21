@@ -1,0 +1,46 @@
+# 3D printing pack: filament, resin, nozzles, printer parts.
+# Format: config/catalog/README.md
+
+types:
+  3D Printing Supply:
+    parent: Item
+    abstract: true
+    fields:
+      brand:    { type: string }
+      supplier: { type: string }
+
+  Filament:
+    parent: 3D Printing Supply
+    quantity_unit: spool
+    fields:
+      material:   { type: string, required: true, suggestions: [PLA, PLA+, PETG, ABS, ASA, TPU, PA, PC, PVA, HIPS] }
+      color:      { type: color, suggestions: [black, white, gray, silver, gold, beige, brown, red, dark_red, pink, orange, yellow, green, dark_green, olive, light_blue, blue, navy, turquoise, purple, natural, transparent, multicolor] }
+      finish:     { type: string, suggestions: [matte, silk, glossy, metallic, glow, wood, marble, carbon_fiber] }
+      diameter:   { type: number, unit: mm, default: 1.75, suggestions: [1.75, 2.85] }
+      net_weight: { type: integer, unit: g, suggestions: [250, 500, 750, 1000, 2000, 3000] }
+      dried:      { type: boolean }
+    title: "{material} {color} {finish} {brand} {net_weight}g"
+
+  Resin:
+    parent: 3D Printing Supply
+    quantity_unit: bottle
+    fields:
+      kind:   { type: string, required: true, suggestions: [standard, abs_like, water_washable, tough, flexible, castable, dental] }
+      color:  { type: color, suggestions: [black, white, gray, beige, red, blue, green, yellow, transparent] }
+      volume: { type: integer, unit: ml, suggestions: [500, 1000] }
+    title: "{kind} {color} {brand} {volume}ml"
+
+  Nozzle:
+    parent: 3D Printing Supply
+    fields:
+      diameter: { type: number, unit: mm, required: true, suggestions: [0.2, 0.25, 0.4, 0.6, 0.8, 1] }
+      material: { type: enum, values: [brass, hardened_steel, stainless, copper, ruby, tungsten_carbide] }
+      system:   { type: string, suggestions: [MK8, V6, Volcano, CHT, Revo, Bambu] }
+    title: "{system} {diameter}mm {material}"
+
+  Printer Part:
+    parent: 3D Printing Supply
+    fields:
+      name:    { type: string, required: true }
+      printer: { type: string }
+    title: "{name} {printer}"
