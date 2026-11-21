@@ -38,8 +38,8 @@ from a BOM takes one step with an AI assistant.
 
 | | |
 |---|---|
-| ![Location tree](docs/screenshots/locations.png) | ![Item page with stock history](docs/screenshots/item.png) |
-| ![An event: a board build](docs/screenshots/event.png) | ![A drawer on a phone](docs/screenshots/mobile-location.png) |
+| ![Location tree](docs/screenshots/locations.png) | ![Item page: a yarn with colour sample, counted in skeins](docs/screenshots/item.png) |
+| ![An event: a board build](docs/screenshots/event.png) | ![A fabric shelf on a phone, fabric counted in cm](docs/screenshots/mobile-location.png) |
 
 ![QR labels](docs/screenshots/labels.png)
 

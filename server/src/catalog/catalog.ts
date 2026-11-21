@@ -374,9 +374,17 @@ export class Catalog {
         if (s === '') empty = true;
         return s;
       });
-      return empty ? '' : out;
+      // a title starting with a catalog label ("cotton", "terminal block") gets a capital letter;
+      // typed text (names, part numbers) is left as it is
+      const m = /^\{(\w+)\}/.exec(chunk);
+      const fromLabel = Boolean(m && this.isLabelled(typeName, m[1]!, data?.[m[1]!]));
+      return { text: empty ? '' : out, fromLabel };
     });
-    return parts.filter(Boolean).join(' ') || typeLabel;
+    const kept = parts.filter((p) => p.text);
+    if (!kept.length) return typeLabel;
+    const [first] = kept;
+    if (first!.fromLabel) first!.text = first!.text.charAt(0).toLocaleUpperCase(locale) + first!.text.slice(1);
+    return kept.map((p) => p.text).join(' ');
   }
 
   /** Type label in a language (falls back to the type name). */
@@ -410,6 +418,13 @@ export class Catalog {
       return this.valueLabel(typeName, key, String(v), locale);
     if (f.type === 'boolean') return v ? this.fieldLabel(typeName, key, locale) : '';
     return String(v);
+  }
+
+  /** True if the value is shown as a catalog label (an enum value or a suggestion key). */
+  private isLabelled(typeName: string, key: string, v: unknown): boolean {
+    const f = this.get(typeName)?.fields.get(key);
+    if (!f || v === undefined || v === null || v === '') return false;
+    return f.type === 'enum' || (isText(f) && Boolean(f.suggestions?.includes(String(v))));
   }
 
   /** Text for the full-text index: type names and all field values. */

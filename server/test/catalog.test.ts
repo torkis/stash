@@ -122,3 +122,18 @@ test('colour fields: hex in lower case, names and labels as keys, searchable', (
   assert.equal(catalog.title('Yarn', named.data, null, 'en'), 'Drops Nepal dark green');
   assert.ok(catalog.searchText('Yarn', named.data).includes('sötétzöld'));
 });
+
+test('titles starting with a catalog label get a capital letter, typed text does not', () => {
+  const ok = (type: string, data: Record<string, unknown>) => {
+    const v = catalog.validate(type, data);
+    assert.ok(v.ok);
+    return v.data;
+  };
+  assert.equal(
+    catalog.title('Fabric', ok('Fabric', { material: 'cotton', color: 'navy', width: 145 }), null, 'en'),
+    'Cotton navy 145cm',
+  );
+  assert.equal(catalog.title('Fabric', ok('Fabric', { material: 'pamut' }), null, 'hu'), 'Pamut');
+  assert.equal(catalog.title('Fabric', ok('Fabric', { material: 'bamboo silk' }), null, 'en'), 'bamboo silk');
+  assert.equal(catalog.title('Misc', ok('Misc', { name: 'eBay cable' }), null, 'en'), 'eBay cable');
+});
