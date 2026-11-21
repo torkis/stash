@@ -37,14 +37,19 @@ export const fmtDate = (s: string) =>
     minute: '2-digit',
   });
 
-let currency = 'HUF';
+let currency = 'EUR';
 /** Currency of price fields, from the server configuration (STASH_CURRENCY). */
 export const setCurrency = (code: string | undefined) => {
   if (code) currency = code;
 };
 
-/** Prices are stored as whole units of the configured currency. */
+/** Prices are stored in units of the configured currency, to two decimals; whole amounts are shown without them. */
 export const fmtPrice = (v: number) =>
-  new Intl.NumberFormat(currentLocale(), { style: 'currency', currency, maximumFractionDigits: 0 }).format(v);
+  new Intl.NumberFormat(currentLocale(), {
+    style: 'currency',
+    currency,
+    minimumFractionDigits: Number.isInteger(v) ? 0 : 2,
+    maximumFractionDigits: 2,
+  }).format(v);
 
 export default i18next;

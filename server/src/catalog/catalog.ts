@@ -478,7 +478,7 @@ function jsonSchema(t: ItemType): object {
         p.type = 'integer';
         break;
       case 'price':
-        p.type = 'integer';
+        p.type = 'number';
         p.minimum = 0;
         break;
       case 'boolean':
@@ -506,12 +506,15 @@ function normalize(f: FieldDef, value: unknown): unknown {
   switch (f.type) {
     case 'number':
     case 'integer':
-    case 'price':
-      if (typeof value === 'string') {
-        const n = Number(value.replace(',', '.').replace(/\s/g, ''));
-        return Number.isNaN(n) ? value : n;
+    case 'price': {
+      let v = value;
+      if (typeof v === 'string') {
+        const n = Number(v.replace(',', '.').replace(/\s/g, ''));
+        if (!Number.isNaN(n)) v = n;
       }
-      return value;
+      // prices: in units of the currency, to the cent
+      return f.type === 'price' && typeof v === 'number' ? Math.round(v * 100) / 100 : v;
+    }
     case 'si':
       return parseSi(value, f.unit) ?? value;
     case 'boolean':

@@ -121,8 +121,8 @@ const TREE: DemoLocation[] = [
             shortName: 'MOD',
             allowedTypes: ['Module', 'Crystal', 'Other Part'],
             items: [
-              { type: 'Module', data: { name: 'ESP32-C3 SuperMini', supplier: 'AliExpress' }, quantity: 4 },
-              { type: 'Module', data: { name: 'MP1584EN buck converter' }, quantity: 6 },
+              { type: 'Module', data: { name: 'ESP32-C3 SuperMini', price: 3.2, supplier: 'AliExpress' }, quantity: 4 },
+              { type: 'Module', data: { name: 'MP1584EN buck converter', price: 0.9 }, quantity: 6 },
               { type: 'Module', data: { name: 'BME280 sensor board' }, quantity: 2 },
               { type: 'Crystal', data: { frequency: '16M', package: 'HC49/S' }, quantity: 8 },
             ],

@@ -21,7 +21,7 @@ export interface Config {
   defaultLocale: Locale;
   /** Base URL encoded in label QR codes, e.g. https://stash.example.com (empty: the browser's origin). */
   publicUrl: string;
-  /** ISO 4217 code for price fields (prices are stored as whole units). */
+  /** ISO 4217 code for price fields (prices are stored in its units, to two decimals). */
   currency: string;
 }
 

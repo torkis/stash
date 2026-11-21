@@ -135,6 +135,8 @@ export default function App() {
             {/* short URL in label QR codes: /123 (and the older /l/123) */}
             <Route path="/l/:id" element={<LocationRoute />} />
             <Route path="/:id" element={<LocationRoute />} />
+            <Route path="/locations/:id" element={<LocationRedirect />} />
+            <Route path="*" element={<NotFound />} />
           </Routes>
         </main>
         {scanning && <Scanner onClose={() => setScanning(false)} />}
@@ -144,18 +146,25 @@ export default function App() {
 }
 
 function LocationRoute() {
-  const { t } = useTranslation();
   const { id = '' } = useParams();
+  return /^\d+$/.test(id) ? <Location id={Number(id)} /> : <NotFound />;
+}
+
+/** /locations/123 (a guessed address) -> the location page /123. */
+function LocationRedirect() {
+  const { id = '' } = useParams();
+  return /^\d+$/.test(id) ? <Navigate to={`/${id}`} replace /> : <NotFound />;
+}
+
+function NotFound() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
-  if (!/^\d+$/.test(id)) {
-    return (
-      <div className="empty">
-        {t('location.noSuchPage')}{' '}
-        <button className="link" onClick={() => navigate('/')}>
-          {t('location.backToSearch')}
-        </button>
-      </div>
-    );
-  }
-  return <Location id={Number(id)} />;
+  return (
+    <div className="empty">
+      {t('location.noSuchPage')}{' '}
+      <button className="link" onClick={() => navigate('/')}>
+        {t('location.backToSearch')}
+      </button>
+    </div>
+  );
 }

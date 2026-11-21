@@ -97,7 +97,7 @@ types:
 ```
 
 **Field types:** `string`, `text` (multi-line), `number`, `integer`,
-`boolean`, `enum`, `price` (whole units of `STASH_CURRENCY`), `si` (`4k7`, `100n`, `2.2M` →
+`boolean`, `enum`, `price` (units of `STASH_CURRENCY`, to two decimals), `si` (`4k7`, `100n`, `2.2M` →
 stored as a number, shown with an SI prefix; farads never use milli), `url`
 (http/https only, opens in a new tab).
 

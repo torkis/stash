@@ -88,3 +88,14 @@ test('numeric suggestions: plain numbers, any number allowed', () => {
     /must be numbers/,
   );
 });
+
+test('prices: decimals to the cent, comma or point', () => {
+  const price = (p: unknown) => {
+    const r = catalog.validate('Module', { name: 'x', price: p });
+    return r.ok ? r.data.price : r.errors[0]!.code;
+  };
+  assert.equal(price('3,20'), 3.2);
+  assert.equal(price(0.125), 0.13);
+  assert.equal(price(12), 12);
+  assert.equal(price(-1), 'field.min');
+});
