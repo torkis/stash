@@ -7,7 +7,7 @@ test('inheritance: a child overrides a parent field and keeps its position', () 
   const t = catalog.get('SMD Resistor')!;
   assert.deepEqual(t.ancestors, ['Item', 'ElectronicPart', 'Resistor']);
   assert.equal(t.fields.get('package')!.type, 'enum');
-  assert.equal(catalog.fieldLabel('SMD Resistor', 'package', 'hu'), 'Tok');
+  assert.equal(catalog.fieldLabel('SMD Resistor', 'package', 'en'), 'Package');
   assert.equal(catalog.fieldLabel('SMD Resistor', 'package', 'en'), 'Package');
   const keys = [...t.fields.keys()];
   assert.ok(keys.indexOf('package') < keys.indexOf('value'));
@@ -24,7 +24,7 @@ test('validate: SI parsing, defaults, required fields', () => {
   assert.deepEqual(!bad.ok && bad.errors.map((e) => e.code).sort(), ['field.invalidEnum', 'field.notNumber', 'field.unknown']);
 
   // suggestions allow free text; the list is only for the UI
-  const cap = catalog.validate('SMD Capacitor', { value: '100n', package: 'Tantál B', dielectric: 'tantál' });
+  const cap = catalog.validate('SMD Capacitor', { value: '100n', package: 'Tantalum B', dielectric: 'tantalum' });
   assert.ok(cap.ok);
   assert.ok(catalog.get('SMD Capacitor')!.fields.get('package')!.suggestions!.includes('0805'));
 });
@@ -54,7 +54,7 @@ test('descendants, isAllowed', () => {
 
 test('searchText: SI values in several notations', () => {
   const s = catalog.searchText('SMD Resistor', { value: 4700, package: '0805' }).split(' ');
-  for (const w of ['4.7k', '4k7', '4.7kΩ', '0805', 'Ellenállás']) assert.ok(s.includes(w), w);
+  for (const w of ['4.7k', '4k7', '4.7kΩ', '0805', 'Resistor']) assert.ok(s.includes(w), w);
   const c = catalog.searchText('THT Capacitor', { value: 4.7e-3 }).split(' ');
   for (const w of ['4700µ', '4700u', '4700uF', '4700']) assert.ok(c.includes(w), w);
   assert.ok(catalog.searchText('SMD Capacitor', { value: 470e-12 }).split(' ').includes('470'));

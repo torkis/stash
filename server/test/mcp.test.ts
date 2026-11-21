@@ -22,7 +22,7 @@ before(async () => {
   base = await app.listen({ port: 0, host: '127.0.0.1' });
   tokens.read = createToken(s.db, admin.id, { name: 'r' }).token;
   tokens.write = createToken(s.db, admin.id, { name: 'w', write: true }).token;
-  const box = s.locations.create(admin, { name: 'Doboz', allowedTypes: ['ElectronicPart'] });
+  const box = s.locations.create(admin, { name: 'Box', allowedTypes: ['ElectronicPart'] });
   itemId = s.items.create(admin, {
     type: 'SMD Resistor',
     locationId: box.id,
@@ -89,7 +89,7 @@ test('BOM: build asks only about undecided lines, then plans; commit books one e
   assert.ok('libref' in d && Array.isArray(d.candidates));
 
   // build: S1M is undecided, so no plan yet
-  const args = { bom_text: bom, name: 'teszt panel ×3', boards: 3 };
+  const args = { bom_text: bom, name: 'test board ×3', boards: 3 };
   const first = json(await client.callTool({ name: 'bom_build', arguments: args }));
   assert.equal(first.planId, undefined);
   assert.equal(first.decided, 2);
@@ -115,7 +115,7 @@ test('BOM: build asks only about undecided lines, then plans; commit books one e
   assert.equal(s.items.get(admin, itemId).quantity, 20); // planning writes nothing
 
   const ev = json(await client.callTool({ name: 'bom_commit', arguments: { plan_id: plan.planId } }));
-  assert.deepEqual([ev.name, ev.takes], ['teszt panel ×3', 1]);
+  assert.deepEqual([ev.name, ev.takes], ['test board ×3', 1]);
   assert.match(ev.note, /J1 UART/);
   assert.equal(s.items.get(admin, itemId).quantity, 14);
   // the skipped S1M was not remembered: still undecided
@@ -127,7 +127,7 @@ test('BOM: build asks only about undecided lines, then plans; commit books one e
 
   // a connector booked by hand into the same event
   const after = json(
-    await client.callTool({ name: 'stock_change', arguments: { item_id: itemId, delta: -1, event: 'teszt panel ×3' } }),
+    await client.callTool({ name: 'stock_change', arguments: { item_id: itemId, delta: -1, event: 'test board ×3' } }),
   );
   assert.equal(after.quantity, 13);
   assert.equal(s.stock.getEvent(admin, ev.eventId).movements.length, 2);
@@ -153,12 +153,12 @@ test('purchase: catalog, create into an event, update fields, move', async () =>
         location_id: locs[0].id,
         quantity: 100,
         data: { value: '82', package: '0805', manufacturer: 'Yageo' },
-        event: 'Lomex teszt rendelés',
+        event: 'Lomex test order',
       },
     }),
   );
   assert.equal(created.title, '82Ω 0805 ±1%');
-  const ev = s.stock.events(admin, { q: 'Lomex teszt' })[0]!;
+  const ev = s.stock.events(admin, { q: 'Lomex test' })[0]!;
   assert.equal(ev.movementCount, 1);
 
   // invalid data comes back as a tool error with the field problems
@@ -175,7 +175,7 @@ test('purchase: catalog, create into an event, update fields, move', async () =>
   assert.equal(updated.data.manufacturer, undefined);
   assert.equal(updated.data.package, '0805'); // untouched fields stay
 
-  const other = s.locations.create(admin, { name: 'Másik doboz', allowedTypes: ['ElectronicPart'] });
+  const other = s.locations.create(admin, { name: 'Other box', allowedTypes: ['ElectronicPart'] });
   const moved = json(await client.callTool({ name: 'move_item', arguments: { id: created.id, location_id: other.id } }));
   assert.equal(moved.location.id, other.id);
   await client.close();

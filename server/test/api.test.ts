@@ -22,10 +22,10 @@ before(async () => {
   const { db } = openDatabase(':memory:');
   app = buildApp(createServices(db, catalog), { secureCookie: false });
   await createUser(db, { username: 'admin', password: 'adminpassword', role: 'admin' });
-  await createUser(db, { username: 'anna', password: 'annapassword' });
+  await createUser(db, { username: 'alice', password: 'annapassword' });
   for (const [who, password] of [
     ['admin', 'adminpassword'],
-    ['anna', 'annapassword'],
+    ['alice', 'annapassword'],
   ] as const) {
     const res = await app.inject({ method: 'POST', url: '/api/auth/login', payload: { username: who, password } });
     assert.equal(res.statusCode, 200);
@@ -37,9 +37,9 @@ test('401 without login and for a wrong password; errors carry a code', async ()
   const anon = await req(null, 'GET', '/api/locations');
   assert.equal(anon.status, 401);
   assert.equal(anon.body.error.code, 'auth.notLoggedIn');
-  const res = await app.inject({ method: 'POST', url: '/api/auth/login', payload: { username: 'anna', password: 'wrong' } });
+  const res = await app.inject({ method: 'POST', url: '/api/auth/login', payload: { username: 'alice', password: 'wrong' } });
   assert.equal(res.statusCode, 401);
-  assert.equal((await req('anna', 'GET', '/api/nope')).body.error.code, 'common.notFound');
+  assert.equal((await req('alice', 'GET', '/api/nope')).body.error.code, 'common.notFound');
 });
 
 test('request schemas reject malformed input', async () => {
@@ -51,50 +51,54 @@ test('request schemas reject malformed input', async () => {
 
 test('locations, access, items, stock, search, events', async () => {
   // tree: Workshop > Parts box > SMD bag ; Pantry
-  const workshop = (await req('admin', 'POST', '/api/locations', { name: 'Műhely' })).body;
+  const workshop = (await req('admin', 'POST', '/api/locations', { name: 'Workshop' })).body;
   const box = (
     await req('admin', 'POST', '/api/locations', {
-      name: 'Alkatrészdoboz',
+      name: 'Parts box',
       shortName: 'ALK1',
       parentId: workshop.id,
       allowedTypes: ['ElectronicPart'],
     })
   ).body;
   const bag = (
-    await req('admin', 'POST', '/api/locations', { name: 'SMD ellenállások', parentId: box.id, allowedTypes: ['SMD Resistor'] })
+    await req('admin', 'POST', '/api/locations', { name: 'SMD resistors', parentId: box.id, allowedTypes: ['SMD Resistor'] })
   ).body;
-  const pantry = (await req('admin', 'POST', '/api/locations', { name: 'Spejz', allowedTypes: ['Household'] })).body;
+  const pantry = (await req('admin', 'POST', '/api/locations', { name: 'Pantry', allowedTypes: ['Household'] })).body;
 
   // users only see granted locations
-  assert.equal((await req('anna', 'POST', '/api/locations', { name: 'x' })).body.error.code, 'auth.adminOnly');
-  assert.equal((await req('anna', 'GET', `/api/locations/${box.id}`)).status, 404);
+  assert.equal((await req('alice', 'POST', '/api/locations', { name: 'x' })).body.error.code, 'auth.adminOnly');
+  assert.equal((await req('alice', 'GET', `/api/locations/${box.id}`)).status, 404);
   await req('admin', 'PUT', `/api/locations/${box.id}/access`, { userIds: [2] });
 
   // access is inherited downwards; ancestors appear as name-only stubs
-  const tree = (await req('anna', 'GET', '/api/locations')).body as Array<{ name: string; stub?: boolean }>;
+  const tree = (await req('alice', 'GET', '/api/locations')).body as Array<{ name: string; stub?: boolean }>;
   assert.deepEqual(tree.map((l) => [l.name, Boolean(l.stub)]).sort(), [
-    ['Alkatrészdoboz', false],
-    ['Műhely', true],
-    ['SMD ellenállások', false],
+    ['Parts box', false],
+    ['SMD resistors', false],
+    ['Workshop', true],
   ]);
-  assert.equal((await req('anna', 'GET', `/api/locations/${bag.id}`)).status, 200);
-  assert.equal((await req('anna', 'GET', `/api/locations/${workshop.id}`)).status, 404);
+  assert.equal((await req('alice', 'GET', `/api/locations/${bag.id}`)).status, 200);
+  assert.equal((await req('alice', 'GET', `/api/locations/${workshop.id}`)).status, 404);
 
   // type restrictions
-  const wrong = await req('anna', 'POST', '/api/items', { type: 'Food', locationId: bag.id, data: { name: 'liszt' } });
+  const wrong = await req('alice', 'POST', '/api/items', { type: 'Food', locationId: bag.id, data: { name: 'liszt' } });
   assert.equal(wrong.body.error.code, 'item.typeNotAllowed');
   assert.equal(
-    (await req('anna', 'POST', '/api/items', { type: 'Food', locationId: pantry.id, data: { name: 'liszt' } })).status,
+    (await req('alice', 'POST', '/api/items', { type: 'Food', locationId: pantry.id, data: { name: 'liszt' } })).status,
     400,
   );
-  const detail = (await req('anna', 'GET', `/api/locations/${box.id}`)).body;
+  const detail = (await req('alice', 'GET', `/api/locations/${box.id}`)).body;
   assert.ok(detail.creatableTypes.includes('SMD Capacitor') && !detail.creatableTypes.includes('Resistor'));
 
-  const invalidData = await req('anna', 'POST', '/api/items', { type: 'SMD Resistor', locationId: bag.id, data: { value: 'x' } });
+  const invalidData = await req('alice', 'POST', '/api/items', {
+    type: 'SMD Resistor',
+    locationId: bag.id,
+    data: { value: 'x' },
+  });
   assert.equal(invalidData.body.error.code, 'item.invalidData');
   assert.equal(invalidData.body.fieldErrors[0].field, 'value');
 
-  const r = await req('anna', 'POST', '/api/items', {
+  const r = await req('alice', 'POST', '/api/items', {
     type: 'SMD Resistor',
     locationId: bag.id,
     quantity: 50,
@@ -104,11 +108,11 @@ test('locations, access, items, stock, search, events', async () => {
   assert.equal(r.body.title, '4.7kΩ 0603 ±1%');
 
   // stock
-  assert.equal((await req('anna', 'POST', `/api/items/${r.body.id}/stock`, { delta: -5 })).body.quantity, 45);
-  const tooMany = await req('anna', 'POST', `/api/items/${r.body.id}/stock`, { delta: -100 });
+  assert.equal((await req('alice', 'POST', `/api/items/${r.body.id}/stock`, { delta: -5 })).body.quantity, 45);
+  const tooMany = await req('alice', 'POST', `/api/items/${r.body.id}/stock`, { delta: -100 });
   assert.equal(tooMany.body.error.code, 'item.notEnoughStock');
-  assert.equal((await req('anna', 'POST', `/api/items/${r.body.id}/stock`, { set: 40, note: 'leltár' })).body.quantity, 40);
-  const log = (await req('anna', 'GET', `/api/items/${r.body.id}/movements`)).body as Array<{
+  assert.equal((await req('alice', 'POST', `/api/items/${r.body.id}/stock`, { set: 40, note: 'stocktake' })).body.quantity, 40);
+  const log = (await req('alice', 'GET', `/api/items/${r.body.id}/movements`)).body as Array<{
     reason: string;
     delta: number;
     user: string;
@@ -116,46 +120,46 @@ test('locations, access, items, stock, search, events', async () => {
   assert.deepEqual(
     log.map((m) => [m.reason, m.delta, m.user]),
     [
-      ['correction', -5, 'anna'],
-      ['take', -5, 'anna'],
-      ['create', 50, 'anna'],
+      ['correction', -5, 'alice'],
+      ['take', -5, 'alice'],
+      ['create', 50, 'alice'],
     ],
   );
 
   // events group movements by name (case-insensitive)
-  await req('anna', 'POST', `/api/items/${r.body.id}/stock`, { delta: -10, event: 'Tápegység v1', note: 'R3-R12' });
-  await req('anna', 'POST', `/api/items/${r.body.id}/stock`, { delta: -2, event: 'tápegység V1' });
-  const events = (await req('anna', 'GET', '/api/events')).body;
+  await req('alice', 'POST', `/api/items/${r.body.id}/stock`, { delta: -10, event: 'Power supply v1', note: 'R3-R12' });
+  await req('alice', 'POST', `/api/items/${r.body.id}/stock`, { delta: -2, event: 'power supply V1' });
+  const events = (await req('alice', 'GET', '/api/events')).body;
   assert.equal(events.length, 1);
   assert.equal(events[0].movementCount, 2);
-  const ev = (await req('anna', 'GET', `/api/events/${events[0].id}`)).body;
+  const ev = (await req('alice', 'GET', `/api/events/${events[0].id}`)).body;
   assert.deepEqual(ev.movements.map((m: { delta: number }) => m.delta).sort(), [-10, -2]);
-  assert.equal(ev.createdBy, 'anna');
+  assert.equal(ev.createdBy, 'alice');
   assert.equal(ev.canEdit, true);
 
   // events can be created up front, renamed by their creator or an admin, and deleted
-  const planned = await req('admin', 'POST', '/api/events', { name: '  Erősítő  ', note: 'v2 panel' });
-  assert.equal(planned.body.name, 'Erősítő');
+  const planned = await req('admin', 'POST', '/api/events', { name: '  Amplifier  ', note: 'v2 panel' });
+  assert.equal(planned.body.name, 'Amplifier');
   assert.equal(planned.body.canEdit, true);
-  assert.equal((await req('admin', 'POST', '/api/events', { name: 'erősítő' })).body.error.code, 'event.nameTaken');
+  assert.equal((await req('admin', 'POST', '/api/events', { name: 'amplifier' })).body.error.code, 'event.nameTaken');
   assert.equal((await req('admin', 'POST', '/api/events', { name: ' ' })).body.error.code, 'event.nameRequired');
-  assert.equal((await req('anna', 'GET', `/api/events/${planned.body.id}`)).body.canEdit, false);
-  assert.equal((await req('anna', 'PATCH', `/api/events/${planned.body.id}`, { name: 'x' })).status, 403);
+  assert.equal((await req('alice', 'GET', `/api/events/${planned.body.id}`)).body.canEdit, false);
+  assert.equal((await req('alice', 'PATCH', `/api/events/${planned.body.id}`, { name: 'x' })).status, 403);
   assert.equal(
-    (await req('anna', 'PATCH', `/api/events/${ev.id}`, { name: 'TÁPEGYSÉG v1' })).body.name,
-    'TÁPEGYSÉG v1', // the same name in other case is not a clash with itself
+    (await req('alice', 'PATCH', `/api/events/${ev.id}`, { name: 'POWER SUPPLY v1' })).body.name,
+    'POWER SUPPLY v1', // the same name in other case is not a clash with itself
   );
-  assert.equal((await req('admin', 'PATCH', `/api/events/${ev.id}`, { name: 'Erősítő' })).body.error.code, 'event.nameTaken');
-  const renamed = await req('admin', 'PATCH', `/api/events/${ev.id}`, { name: 'Tápegység v1.1', note: null });
-  assert.equal(renamed.body.name, 'Tápegység v1.1');
-  assert.equal((await req('anna', 'GET', '/api/events?q=erős')).body.length, 1);
-  assert.equal((await req('anna', 'DELETE', `/api/events/${planned.body.id}`)).status, 403);
+  assert.equal((await req('admin', 'PATCH', `/api/events/${ev.id}`, { name: 'Amplifier' })).body.error.code, 'event.nameTaken');
+  const renamed = await req('admin', 'PATCH', `/api/events/${ev.id}`, { name: 'Power supply v1.1', note: null });
+  assert.equal(renamed.body.name, 'Power supply v1.1');
+  assert.equal((await req('alice', 'GET', '/api/events?q=ampl')).body.length, 1);
+  assert.equal((await req('alice', 'DELETE', `/api/events/${planned.body.id}`)).status, 403);
   assert.equal((await req('admin', 'DELETE', `/api/events/${ev.id}`)).status, 200);
-  assert.equal((await req('anna', 'GET', `/api/events/${ev.id}`)).status, 404);
-  const afterDelete = (await req('anna', 'GET', `/api/items/${r.body.id}/movements`)).body as Array<{ eventId: number | null }>;
+  assert.equal((await req('alice', 'GET', `/api/events/${ev.id}`)).status, 404);
+  const afterDelete = (await req('alice', 'GET', `/api/items/${r.body.id}/movements`)).body as Array<{ eventId: number | null }>;
   assert.ok(afterDelete.length >= 2 && afterDelete.every((m) => m.eventId === null)); // movements stay, without the event
   assert.equal((await req('admin', 'DELETE', `/api/events/${planned.body.id}`)).status, 200);
-  await req('anna', 'POST', `/api/items/${r.body.id}/stock`, { set: 40 });
+  await req('alice', 'POST', `/api/items/${r.body.id}/stock`, { set: 40 });
 
   // search in several notations, respecting visibility
   const food = await req('admin', 'POST', '/api/items', {
@@ -165,17 +169,17 @@ test('locations, access, items, stock, search, events', async () => {
     data: { name: 'Liszt', size: '1 kg' },
   });
   assert.equal(food.status, 200);
-  for (const q of ['4k7', '4.7k', 'ellenall 0603', '4K7', '4.7']) {
-    const hits = (await req('anna', 'GET', `/api/items?q=${encodeURIComponent(q)}`)).body as Array<{ id: number }>;
+  for (const q of ['4k7', '4.7k', 'resistor 0603', '4K7', '4.7']) {
+    const hits = (await req('alice', 'GET', `/api/items?q=${encodeURIComponent(q)}`)).body as Array<{ id: number }>;
     assert.deepEqual(
       hits.map((h) => h.id),
       [r.body.id],
       q,
     );
   }
-  assert.deepEqual((await req('anna', 'GET', '/api/items?q=liszt')).body, []);
+  assert.deepEqual((await req('alice', 'GET', '/api/items?q=liszt')).body, []);
   assert.equal((await req('admin', 'GET', '/api/items?q=liszt')).body.length, 1);
-  assert.equal((await req('anna', 'GET', `/api/items/${food.body.id}`)).status, 404);
+  assert.equal((await req('alice', 'GET', `/api/items/${food.body.id}`)).status, 404);
 
   // low stock: Household has min_stock 1
   assert.deepEqual(
@@ -184,17 +188,17 @@ test('locations, access, items, stock, search, events', async () => {
   );
 
   // location history: a movement belongs to where it happened, not where the item is now
-  const moved = await req('anna', 'POST', '/api/items', {
+  const moved = await req('alice', 'POST', '/api/items', {
     type: 'SMD Resistor',
     locationId: bag.id,
     quantity: 10,
     data: { value: '1k', package: '0603' },
   });
-  await req('anna', 'POST', `/api/items/${moved.body.id}/move`, { locationId: box.id });
-  await req('anna', 'POST', `/api/items/${moved.body.id}/stock`, { delta: -3 });
+  await req('alice', 'POST', `/api/items/${moved.body.id}/move`, { locationId: box.id });
+  await req('alice', 'POST', `/api/items/${moved.body.id}/stock`, { delta: -3 });
   type Row = { itemId: number; reason: string; delta: number };
   const history = async (id: number, qs = '') =>
-    ((await req('anna', 'GET', `/api/locations/${id}/movements${qs}`)).body as Row[])
+    ((await req('alice', 'GET', `/api/locations/${id}/movements${qs}`)).body as Row[])
       .filter((m) => m.itemId === moved.body.id)
       .map((m) => [m.reason, m.delta]);
   assert.deepEqual(await history(bag.id), [
@@ -212,13 +216,13 @@ test('locations, access, items, stock, search, events', async () => {
   ]);
   assert.deepEqual(await history(box.id, '?subtree=true&reason=create'), [['create', 10]]);
   assert.deepEqual(await history(box.id, `?subtree=true&since=${encodeURIComponent('2999-01-01T00:00:00Z')}`), []);
-  const page = (await req('anna', 'GET', `/api/locations/${box.id}/movements?subtree=true&limit=1&offset=1`)).body as Row[];
+  const page = (await req('alice', 'GET', `/api/locations/${box.id}/movements?subtree=true&limit=1&offset=1`)).body as Row[];
   assert.equal(page.length, 1);
-  assert.equal((await req('anna', 'GET', `/api/locations/${pantry.id}/movements`)).status, 404);
-  await req('anna', 'DELETE', `/api/items/${moved.body.id}`);
+  assert.equal((await req('alice', 'GET', `/api/locations/${pantry.id}/movements`)).status, 404);
+  await req('alice', 'DELETE', `/api/items/${moved.body.id}`);
 
   // home page overview counts only what the user can see
-  const annaView = (await req('anna', 'GET', '/api/overview')).body;
+  const annaView = (await req('alice', 'GET', '/api/overview')).body;
   const adminView = (await req('admin', 'GET', '/api/overview')).body;
   assert.equal(annaView.locations, 2); // the box and the bag, not the workshop or the pantry
   assert.equal(adminView.locations, 4);
@@ -238,15 +242,15 @@ test('API tokens: bearer auth, read-only tokens, managed only from the browser',
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     return { status: res.statusCode, body: (res.body ? res.json() : null) as any };
   };
-  const read = await req('anna', 'POST', '/api/tokens', { name: 'olvasó' });
-  const write = await req('anna', 'POST', '/api/tokens', { name: 'MCP', write: true });
+  const read = await req('alice', 'POST', '/api/tokens', { name: 'reader' });
+  const write = await req('alice', 'POST', '/api/tokens', { name: 'MCP', write: true });
   assert.match(read.body.token, /^stash_/);
   assert.equal(read.body.write, false);
   assert.equal(write.body.write, true);
-  assert.equal((await req('anna', 'POST', '/api/tokens', { name: ' ' })).body.error.code, 'token.nameRequired');
+  assert.equal((await req('alice', 'POST', '/api/tokens', { name: ' ' })).body.error.code, 'token.nameRequired');
 
   // listed without the secret, only to its owner
-  const list = (await req('anna', 'GET', '/api/tokens')).body as Array<Record<string, unknown>>;
+  const list = (await req('alice', 'GET', '/api/tokens')).body as Array<Record<string, unknown>>;
   assert.equal(list.length, 2);
   assert.ok(list.every((t) => !('token' in t) && String(t.prefix).startsWith('stash_')));
   assert.equal((await req('admin', 'GET', '/api/tokens')).body.length, 0);
@@ -254,19 +258,19 @@ test('API tokens: bearer auth, read-only tokens, managed only from the browser',
 
   // the token acts as its user
   const me = await bearer(read.body.token, 'GET', '/api/auth/me');
-  assert.equal(me.body.username, 'anna');
+  assert.equal(me.body.username, 'alice');
   assert.equal((await bearer(read.body.token, 'GET', '/api/overview')).status, 200);
   assert.equal((await bearer(read.body.token, 'POST', '/api/events', { name: 'x' })).body.error.code, 'auth.readOnlyToken');
   const ev = await bearer(write.body.token, 'POST', '/api/events', { name: 'Tokennel' });
   assert.equal(ev.status, 200);
   assert.equal((await bearer(write.body.token, 'GET', '/api/tokens')).body.error.code, 'auth.sessionOnly');
   assert.equal((await bearer('stash_nope', 'GET', '/api/auth/me')).body.error.code, 'auth.badToken');
-  assert.ok((await req('anna', 'GET', '/api/tokens')).body.some((t: { lastUsedAt: string | null }) => t.lastUsedAt));
+  assert.ok((await req('alice', 'GET', '/api/tokens')).body.some((t: { lastUsedAt: string | null }) => t.lastUsedAt));
 
   // revoked tokens stop working
-  assert.equal((await req('anna', 'DELETE', `/api/tokens/${read.body.id}`)).status, 200);
+  assert.equal((await req('alice', 'DELETE', `/api/tokens/${read.body.id}`)).status, 200);
   assert.equal((await bearer(read.body.token, 'GET', '/api/auth/me')).status, 401);
-  await req('anna', 'DELETE', `/api/events/${ev.body.id}`);
+  await req('alice', 'DELETE', `/api/events/${ev.body.id}`);
 });
 
 test('ftsQuery', () => {

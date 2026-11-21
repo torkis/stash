@@ -10,7 +10,7 @@ import { parseBom, splitDesignators } from '../src/bom/parse.ts';
 import { connectorShape, loadBomConfig, packageOf, packageFromRules } from '../src/bom/footprint.ts';
 import { createServices, type Services } from '../src/services.ts';
 import type { BomPlanLine } from '@stash/shared/model';
-import { admin, anna, catalog, memoryDb } from './helpers.ts';
+import { admin, alice, catalog, memoryDb } from './helpers.ts';
 
 const ALTIUM = `Comment,Description,Designator,Footprint,LibRef,Quantity
 
@@ -93,7 +93,7 @@ const ids: Record<string, number> = {};
 
 before(() => {
   s = createServices(memoryDb(), catalog);
-  const box = s.locations.create(admin, { name: 'Alkatrészek', allowedTypes: ['ElectronicPart'] });
+  const box = s.locations.create(admin, { name: 'Parts', allowedTypes: ['ElectronicPart'] });
   const add = (key: string, type: string, quantity: number, data: Record<string, unknown>) => {
     ids[key] = s.items.create(admin, { type, locationId: box.id, quantity, data }).id;
   };
@@ -124,7 +124,7 @@ test('matches lines: exact values and packages automatically, near misses for re
   // nothing with 2k: undecided, no confident candidate
   assert.equal(by('R3').action, null);
   // others don't see items in locations they can't see
-  assert.ok(s.bom.analyze(anna, ALTIUM).lines.every((l) => l.candidates.length === 0));
+  assert.ok(s.bom.analyze(alice, ALTIUM).lines.every((l) => l.candidates.length === 0));
 });
 
 test('plans N boards, books one event, remembers the decisions', () => {
@@ -155,7 +155,7 @@ test('plans N boards, books one event, remembers the decisions', () => {
 
   const plan = s.bom.plan(admin, { name: 'espgreenhouse', boards: 1, lines: decided });
   assert.equal(plan.ok, true);
-  assert.throws(() => s.bom.commit(anna, plan.id), { code: 'bom.planNotFound' }); // someone else's plan
+  assert.throws(() => s.bom.commit(alice, plan.id), { code: 'bom.planNotFound' }); // someone else's plan
   const ev = s.bom.commit(admin, plan.id);
   assert.equal(ev.name, 'espgreenhouse');
   assert.match(ev.note ?? '', /J3 UART/);
@@ -174,7 +174,7 @@ test('plans N boards, books one event, remembers the decisions', () => {
   assert.throws(() => s.stock.revertEvent(admin, ev.id), { code: 'event.alreadyReverted' });
   assert.throws(() => s.stock.revertEvent(admin, rev.id), { code: 'event.isReversal' });
   assert.throws(() => s.stock.deleteEvent(admin, ev.id), { code: 'event.reversalLinked' });
-  assert.throws(() => s.stock.revertEvent(anna, ev.id)); // not hers
+  assert.throws(() => s.stock.revertEvent(alice, ev.id)); // not hers
 
   // next time the decisions come back, including the substitute and "not stocked"
   const again = s.bom.analyze(admin, ALTIUM).lines;
@@ -186,8 +186,8 @@ test('plans N boards, books one event, remembers the decisions', () => {
 
 test('reverting fails without changes when added stock has been used up; remember: false is not remembered', () => {
   // an event that added 5 pieces, 4 of which are gone again
-  s.stock.change(admin, ids.bc817!, { delta: 5, event: 'Beszerzés' });
-  const bought = s.stock.events(admin, { q: 'Beszerzés' })[0]!;
+  s.stock.change(admin, ids.bc817!, { delta: 5, event: 'Purchase' });
+  const bought = s.stock.events(admin, { q: 'Purchase' })[0]!;
   s.stock.change(admin, ids.bc817!, { set: 1 });
   assert.throws(() => s.stock.revertEvent(admin, bought.id), { code: 'event.revertShort' });
   assert.equal(s.items.get(admin, ids.bc817!).quantity, 1);
@@ -196,7 +196,7 @@ test('reverting fails without changes when added stock has been used up; remembe
   const csv = 'Comment,Designator,Footprint,Quantity\n"S1M","D3","DIOM5227X270N","1"\n';
   const [line] = s.bom.analyze(admin, csv).lines;
   const plan = s.bom.plan(admin, {
-    name: 'csak hiányzó',
+    name: 'shortages only',
     boards: 1,
     lines: [{ ...line!, action: 'skip', remember: false }],
   });

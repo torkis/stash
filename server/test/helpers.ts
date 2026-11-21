@@ -8,17 +8,16 @@ import type { Actor } from '@stash/shared/model';
 
 export const CATALOG_DIR = fileURLToPath(new URL('../../config/catalog', import.meta.url));
 
-/** Every bundled pack, titles stored in Hungarian (as the tests expect). */
+/** Every bundled pack, titles stored in English. */
 export function bundledCatalog(): Catalog {
   const c = loadPacks(resolvePacks({ bundledDir: CATALOG_DIR }));
-  c.locale = 'hu';
   return c;
 }
 
 export const catalog: Catalog = bundledCatalog();
 
-export const admin: Actor = { id: 1, username: 'admin', role: 'admin', locale: null, lang: 'hu' };
-export const anna: Actor = { id: 2, username: 'anna', role: 'user', locale: null, lang: 'hu' };
+export const admin: Actor = { id: 1, username: 'admin', role: 'admin', locale: null, lang: 'en' };
+export const alice: Actor = { id: 2, username: 'alice', role: 'user', locale: null, lang: 'en' };
 
 /** Fresh in-memory database with the full schema and two users (no passwords). */
 export function memoryDb(): Database.Database {
@@ -26,7 +25,7 @@ export function memoryDb(): Database.Database {
   db.pragma('foreign_keys = ON');
   migrate(db);
   db.prepare(
-    "INSERT INTO user (id, username, password_hash, role) VALUES (1, 'admin', 'x', 'admin'), (2, 'anna', 'x', 'user')",
+    "INSERT INTO user (id, username, password_hash, role) VALUES (1, 'admin', 'x', 'admin'), (2, 'alice', 'x', 'user')",
   ).run();
   return db;
 }

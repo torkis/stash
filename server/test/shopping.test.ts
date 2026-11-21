@@ -4,7 +4,7 @@ import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseCsvRecords } from '../src/transfer/csv.ts';
 import { createServices, type Services } from '../src/services.ts';
-import { admin, anna, catalog, memoryDb } from './helpers.ts';
+import { admin, alice, catalog, memoryDb } from './helpers.ts';
 
 let s: Services;
 let resistor = 0;
@@ -12,9 +12,9 @@ let flour = 0;
 
 before(() => {
   s = createServices(memoryDb(), catalog);
-  const box = s.locations.create(admin, { name: 'Doboz', allowedTypes: ['ElectronicPart'] });
-  const pantry = s.locations.create(admin, { name: 'Spejz', allowedTypes: ['Household'] });
-  s.locations.setAccess(admin, box.id, [anna.id]);
+  const box = s.locations.create(admin, { name: 'Box', allowedTypes: ['ElectronicPart'] });
+  const pantry = s.locations.create(admin, { name: 'Pantry', allowedTypes: ['Household'] });
+  s.locations.setAccess(admin, box.id, [alice.id]);
   resistor = s.items.create(admin, {
     type: 'SMD Resistor',
     locationId: box.id,
@@ -26,20 +26,20 @@ before(() => {
 });
 
 test('entries: free text or a stock item, checked off, cleared', () => {
-  const free = s.shopping.add(anna, { text: ' S1M dióda SMA ', quantity: 5, supplier: 'TME', source: 'espgreenhouse ×1' });
-  assert.deepEqual([free.text, free.quantity, free.item, free.createdBy], ['S1M dióda SMA', 5, null, 'anna']);
+  const free = s.shopping.add(alice, { text: ' S1M diode SMA ', quantity: 5, supplier: 'TME', source: 'espgreenhouse ×1' });
+  assert.deepEqual([free.text, free.quantity, free.item, free.createdBy], ['S1M diode SMA', 5, null, 'alice']);
   const linked = s.shopping.add(admin, { itemId: resistor, quantity: '20' });
   assert.equal(linked.text, '10kΩ 0805 ±1%');
   assert.equal(linked.supplier, 'Lomex'); // from the item
-  assert.equal(linked.item?.location, 'Doboz');
+  assert.equal(linked.item?.location, 'Box');
   s.shopping.add(admin, { itemId: flour });
 
-  assert.throws(() => s.shopping.add(anna, { text: ' ' }), { code: 'shopping.textRequired' });
-  assert.throws(() => s.shopping.add(anna, { text: 'x', quantity: 0 }), { code: 'shopping.quantityInvalid' });
-  assert.throws(() => s.shopping.add(anna, { itemId: flour })); // can't see the pantry
+  assert.throws(() => s.shopping.add(alice, { text: ' ' }), { code: 'shopping.textRequired' });
+  assert.throws(() => s.shopping.add(alice, { text: 'x', quantity: 0 }), { code: 'shopping.quantityInvalid' });
+  assert.throws(() => s.shopping.add(alice, { itemId: flour })); // can't see the pantry
 
-  // anna doesn't see the entry of an item she can't see
-  const annas = s.shopping.list(anna);
+  // alice doesn't see the entry of an item she can't see
+  const annas = s.shopping.list(alice);
   // grouped by supplier: Lomex (from the item) before TME
   assert.deepEqual(
     annas.entries.map((e) => e.id),
@@ -50,13 +50,13 @@ test('entries: free text or a stock item, checked off, cleared', () => {
     [resistor],
   );
 
-  const done = s.shopping.update(anna, free.id, { done: true });
+  const done = s.shopping.update(alice, free.id, { done: true });
   assert.ok(done.doneAt);
   assert.equal(s.shopping.list(admin).entries.at(-1)!.id, free.id); // checked off go last
-  assert.equal(s.shopping.update(anna, free.id, { done: false }).doneAt, null);
-  s.shopping.update(anna, free.id, { done: true });
-  assert.equal(s.shopping.clearDone(anna), 1);
-  assert.throws(() => s.shopping.get(anna, free.id), { code: 'shopping.notFound' });
+  assert.equal(s.shopping.update(alice, free.id, { done: false }).doneAt, null);
+  s.shopping.update(alice, free.id, { done: true });
+  assert.equal(s.shopping.clearDone(alice), 1);
+  assert.throws(() => s.shopping.get(alice, free.id), { code: 'shopping.notFound' });
 });
 
 test('CSV: open entries and low-stock items, by supplier', () => {
@@ -70,7 +70,7 @@ test('CSV: open entries and low-stock items, by supplier', () => {
 });
 
 test('stocktake: only differences are booked, as one event', () => {
-  const box = s.locations.create(admin, { name: 'Leltár doboz', shortName: 'LD\n1', allowedTypes: ['ElectronicPart'] });
+  const box = s.locations.create(admin, { name: 'Stocktake box', shortName: 'SB\n1', allowedTypes: ['ElectronicPart'] });
   const a = s.items.create(admin, {
     type: 'SMD Resistor',
     locationId: box.id,
@@ -95,7 +95,7 @@ test('stocktake: only differences are booked, as one event', () => {
       { itemId: b.id, quantity: 5 },
     ],
   })!;
-  assert.match(ev.name, /^Leltár: LD 1, \d{4}-\d\d-\d\d$/);
+  assert.match(ev.name, /^Stocktake: SB 1, \d{4}-\d\d-\d\d$/);
   assert.deepEqual(
     ev.movements.map((m) => [m.itemId, m.reason, m.delta]),
     [[a.id, 'correction', -3]],
