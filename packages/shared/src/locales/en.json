@@ -25,6 +25,10 @@
       "cannotDemoteSelf": "you cannot remove your own admin role",
       "cannotDeleteSelf": "you cannot delete yourself"
     },
+    "demo": {
+      "notEmpty": "demo data goes only into an empty database",
+      "noAdmin": "create an admin first (stash user add <name> --admin)"
+    },
     "token": {
       "nameRequired": "the token name is required",
       "notFound": "no such token"

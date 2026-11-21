@@ -1,229 +1,154 @@
 # stash
 
-A home inventory for electronic parts, screws and household consumables.
-Locations are identified by QR labels, item types and their fields come from
-catalog packs (`config/catalog/`: electronics, hardware, household…), and
-every stock change is logged.
+A self-hosted inventory for the things a household keeps in boxes and
+drawers: electronic parts, screws and drill bits, pantry food and supplies.
+Every place gets a QR label, every item has typed fields (value, package,
+thread, length…), and every stock change is logged. Building a circuit board
+from a BOM takes one step with an AI assistant.
 
-Design decisions: [SPEC.md](SPEC.md).
+![Home page: totals, low stock, recent events](docs/screenshots/home.png)
 
-## Layout
+## Features
 
-```
-config/catalog/          item type packs (core, electronics, hardware, household): types.yaml,
-                         labels.<locale>.properties, bom.yaml — see config/catalog/README.md
-packages/shared/         API types and i18n catalogs shared by server and web
-server/                  Node.js 26, Fastify, better-sqlite3 — TypeScript run directly
-  migrations/            numbered SQL schema migrations (see its README)
-  src/main.ts            server entry; src/cli.ts: maintenance commands
-  src/startup.ts         migrations -> catalog evolution -> title/search refresh
-  src/catalog/           packs, validation, titles, search text, labels, evolution
-  src/domain/            locations, items, stock & events, users, visibility
-  src/transfer/          CSV import/export
-  src/bom/               BOM import: parsing (Altium, KiCad, Eagle), footprints, matching, plans
-  src/mcp/               MCP endpoint (tools for an AI assistant)
-  src/routes/            HTTP routes with TypeBox request schemas
-  src/messages.ts        server texts by code, rendered in the request's language
-  test/                  node:test suites
-web/                     React + Vite (TypeScript)
-```
-
-## Development
-
-```sh
-nvm use                     # Node 26 (.nvmrc)
-npm install
-STASH_PASSWORD=adminpassword node server/src/cli.ts user add admin --admin
-npm run dev                 # API :3000, Vite :5173 (proxies /api)
-npm run check               # typecheck + lint + format check + tests
-```
-
-The development database is `data/stash.db`. `npm run dev` sets
-`COOKIE_SECURE=false` because it runs over plain http.
-
-npm only runs install scripts allowed in `package.json` (`allowScripts`);
-`better-sqlite3`'s build script is denied on purpose — its bundled prebuilt
-binary is used.
-
-### Changing the database schema
-
-Add `server/migrations/NNNN_description.sql`; never edit a released
-migration (checksums are verified). The test suite upgrades from every
-earlier version. Details: [server/migrations/README.md](server/migrations/README.md).
-
-### Changing item types
-
-The catalog is made of packs in `config/catalog/` (format, labels, own packs
-and the `local` pack: [config/catalog/README.md](config/catalog/README.md)).
-Renames and removals must be declared (`renamed_from`, `removed_fields`; see
-SPEC 4). Check against a database before deploying:
-
-```sh
-STASH_DB=data/stash.db node server/src/cli.ts catalog check
-```
-
-At startup declared changes are applied after a backup; undeclared ones stop
-the server with a list of affected items.
-
-### Localization
-
-UI and server texts live in `packages/shared/src/locales/<locale>.json`
-(namespaces `server` and `web`, i18next syntax: `{{param}}`, plurals
-`key_one` / `key_other`). The API returns error codes plus a message in the
-request language: the user's setting (Account page), else `Accept-Language`,
-else `STASH_DEFAULT_LOCALE` (default `en`). Labels of item types, fields and
-enum values are in each pack's `labels.<locale>.properties`
-([config/catalog/README.md](config/catalog/README.md)). Stored titles and the
-search index use the default language, and search matches labels in every
-language.
-
-To add a language: add it to `LOCALES` in `packages/shared/src/i18n.ts`, copy
-a locale file and translate it (a test fails if keys differ), and add a
-`labels.<locale>.properties` to every pack (`stash catalog check` lists missing
-labels; they fall back to English).
-
-## Deployment
-
-The image runs the server and serves the web client. `docker-compose.yml` is
-an example; adjust it to your environment.
-
-```sh
-mkdir -p data config/catalog   # own packs and config/catalog/local/ go here (optional)
-docker compose up -d --build
-docker compose exec stash stash user add <name> --admin
-```
+- **Locations** as a tree (room › cabinet › drawer), each with a short name
+  and the item types it may hold. Stocktake mode counts a drawer in one go.
+- **Item types from catalog packs**: electronics (resistors, capacitors,
+  semiconductors, ICs, connectors, modules), hardware (metric and wood screws,
+  drill bits) and household (food, supplies), or your own. Titles are built
+  from the fields (`10kΩ 0805 ±1%`, `M3x8 cylinder hex socket`), so items
+  stay consistent without typing names.
+- **Search** that understands values and types: `4k7` and `4.7k` find the
+  same resistor, `resistor 0805` lists them all, in any of the languages.
+- **QR labels** for thermal label printers (made with a Niimbot D110), and a
+  built-in scanner on the phone: point it at a drawer and its contents open.
+- **History and events**: a purchase or a board build groups its stock
+  changes; an event can be reverted in one click.
+- **Shopping list** with the items that are low on stock.
+- **BOM import** (Altium, KiCad, Eagle) through an
+  [MCP](https://modelcontextprotocol.io) endpoint: the assistant matches the
+  lines to your stock, asks about the uncertain ones, plans N boards and books
+  them. It also records purchases from an invoice.
+- **CSV import and export** for bulk edits in a spreadsheet.
+- **Users** with per-location access, API tokens (read-only or read-write).
+- English and Hungarian; mobile-friendly, with a bottom bar on phones.
 
 | | |
 |---|---|
-| Data | `/data/stash.db` (SQLite, WAL) — back this up; automatic snapshots go to `/data/backups/` |
-| Item types | bundled packs; own packs and the `local` pack in `/config/catalog/` (mounted read-only) |
-| `STASH_PACKS` | packs to load besides `core` and `local`, comma separated (default: every bundled pack) |
-| BOM import | `bom.yaml` of the packs, `local` first (re-read for every BOM) |
-| `PUBLIC_URL` | base URL encoded in label QR codes (`<PUBLIC_URL>/<location number>`); empty: the browser's address |
-| `TRUST_PROXY` | IP/CIDR of a reverse proxy whose `X-Forwarded-*` headers are trusted |
-| `STASH_DEFAULT_LOCALE` | `en` (default) or `hu`; stored titles (search, sorting) use it |
-| `STASH_CURRENCY` | ISO 4217 code for price fields (default `EUR`) |
-| `TZ` | time zone for timestamps in generated texts |
-| `PORT`, `LOG_LEVEL`, `COOKIE_SECURE` | listen port (3000), log level, `false` only for plain-http development |
+| ![Location tree](docs/screenshots/locations.png) | ![Item page with stock history](docs/screenshots/item.png) |
+| ![An event: a board build](docs/screenshots/event.png) | ![A drawer on a phone](docs/screenshots/mobile-location.png) |
 
-Run it behind a TLS-terminating reverse proxy: session cookies are `Secure`
-and browsers allow the camera (QR scanner) only over https. Keep
-`PUBLIC_URL` short — up to 32 characters (e.g. `https://stash.example.com/1234`)
-the label QR code stays at 25×25 modules.
+![QR labels](docs/screenshots/labels.png)
+
+## Quick start
+
+With Docker:
+
+```sh
+git clone <repository URL> stash && cd stash
+mkdir -p data config/catalog
+docker compose up -d --build
+docker compose exec stash stash user add admin --admin   # asks for a password
+docker compose exec stash stash db demo                  # optional: sample data to look around
+```
+
+Then open http://localhost:3000. Data is a single SQLite file in `./data`.
+
+For everyday use run it behind a reverse proxy with https: session cookies
+are `Secure` (set `COOKIE_SECURE=false` only for a plain-http trial), and
+phones allow the camera for the QR scanner only over https.
+
+Without Docker: Node.js 26, then `npm install`, `npm run build` and
+`npm start` (see [docs/development.md](docs/development.md)).
+
+## Configuration
+
+Environment variables (see [docker-compose.yml](docker-compose.yml)):
+
+| | |
+|---|---|
+| `PUBLIC_URL` | base URL in label QR codes (`<PUBLIC_URL>/<location number>`); keep it short, up to 32 characters keeps the QR code small |
+| `TRUST_PROXY` | IP/CIDR of the reverse proxy whose `X-Forwarded-*` headers are trusted |
+| `STASH_DEFAULT_LOCALE` | `en` (default) or `hu`: when neither the user nor the browser chooses; stored titles use it |
+| `STASH_CURRENCY` | ISO 4217 code for price fields (default `EUR`) |
+| `STASH_PACKS` | catalog packs to load besides `core` and `local`, comma separated (default: all) |
+| `TZ` | time zone for timestamps in generated texts |
+| `PORT`, `LOG_LEVEL`, `COOKIE_SECURE` | listen port (3000), log level, `false` only for plain http |
+
+| Path in the container | |
+|---|---|
+| `/data/stash.db` | the database (SQLite, WAL). Back it up; automatic snapshots before migrations go to `/data/backups/` |
+| `/config/catalog/` | your own catalog packs and the `local` pack (mounted read-only) |
 
 **CLI** (`docker compose exec stash stash …`): `user add|list|passwd`,
-`catalog check`, `db migrate`, `db backup`.
+`catalog check`, `db migrate`, `db backup`, `db demo`.
 
-## Labels
+## Item types
 
-**Labels** page (or **Label** on a location): PNGs for thermal label printers
-(made for the Niimbot D110). Presets 30×12, 30×15 and 40×12 mm, or a custom
-size; 203 or 300 dpi. QR on the left (low error correction, whole dots per
-module: 3 on 12 mm labels at 203 dpi, 4 on 15 mm ones), short name and
-number on the right in Roboto Condensed (bundled), pure black and white. A
-line break typed as `\n` in the short name (or name) splits the large text
-into lines. **Label settings and test label** sets the size, resolution, QR
-quiet zone, right margin, black threshold and the number line, with a live
-sample and a test PNG; the settings are saved in the browser. One PNG,
-several as a ZIP, or **Share…** on phones to send them straight to the
-Niimbot app. Print at 1:1: scaled down, the modules blur.
+The catalog is assembled from packs in [config/catalog/](config/catalog/):
+`core`, `electronics`, `hardware`, `household`. Each pack has a `types.yaml`
+(types, fields, title format) and label files per language. Add your own
+types, fields, supplier lists or label overrides in
+`config/catalog/local/` without touching the bundled packs, or write a whole
+pack for another hobby (`config/catalog/sewing/`). Details and examples:
+[config/catalog/README.md](config/catalog/README.md).
 
-## QR scanner
+Catalog changes are checked against the stored data at startup; renames are
+declared and applied automatically after a backup.
 
-Top bar icon or **Scan** next to the search box. Watches the centre of
-the rear camera image; zoom slider and torch where the phone supports them
-(zoom is remembered). Uses the native `BarcodeDetector` (Android Chrome) or
-jsQR (bundled, no external service). Reacts only to our own labels.
+## Labels and the QR scanner
 
-Browsers allow the camera only over **https** (or `localhost`), so on phones
-use the reverse proxy's https address, not `http://<ip>:port`.
+The **Labels** page makes PNGs for thermal label printers: QR code on the
+left, the location's short name and number on the right, pure black and
+white. Presets 30×12, 30×15 and 40×12 mm, or a custom size; 203 or 300 dpi;
+a settings panel with a test label. A `\n` in the short name breaks the line.
+Download one PNG, a ZIP, or use **Share…** on a phone to send them to the
+printer's app. Print at 1:1.
 
-## CSV import / export
+The scanner (top bar or **Scan**) uses the phone's rear camera with zoom and
+torch where supported, and opens the location of a scanned stash label. No
+external service is involved.
 
-**CSV** page. Export all items or locations (the search page exports the
-filtered list). Import: **Preview** (new / changed / unchanged / invalid per
-row, with reasons), then **Import**; invalid rows are skipped.
+## CSV import and export
 
-- **Items:** `id, type, location, location_id, quantity, min_stock, title`,
-  then the item types' field keys (`value, package, voltage, …`). With `id`:
-  update, only the columns present change (an empty cell clears the field);
-  without: new item. `location` is a path (`Parts / SMD resistors`);
-  `location_id` wins. Quantity changes are logged as stocktake corrections
-  tied to one event. Admins may let the import create missing locations,
-  whose allowed types become the types imported into them.
-- **Locations** (admin): `id, path, name, short_name, allowed_types,
-  title_format, note` — handy for editing names and short names in bulk.
+Export items or locations, edit them in a spreadsheet, and import them back:
+a preview shows new, changed, unchanged and invalid rows first. Items are
+updated by `id` (only the columns present change) or created without one;
+quantity changes become stocktake corrections in one event. Admins may let
+the import create missing locations. Re-importing an unchanged export
+changes nothing.
 
-Re-importing an export changes nothing, so editing an export is the easiest
-way (LibreOffice/Excel; `;` separators work too).
+## BOM import and the AI assistant
 
-## BOM import and the MCP endpoint
-
-A board's BOM becomes one stock event. The server parses the export (Altium,
-KiCad, Eagle; CSV or tab separated), reads packages from footprint names
-(IPC-7351 names such as `RESC2012X60N` → 0805, `SOT95P230X110-3N` → SOT-23,
-KiCad and Eagle names, plus `config/bom.yaml`) and matches every line:
-
-- the **comment/value** column is the exact part and decides; package,
-  designator kind (R, C, Q…) and LibRef tokens (50V, X7R, 1%) only add or
-  subtract — LibRef may name a near-equivalent part;
-- only an exact value or part number with nothing against it is taken
-  automatically; near misses (MOC3041 for MOC3041M) are offered;
-- connectors made from stock pieces (pin header strips, stackable terminal
-  blocks — `manual` in `bom.yaml`) are not booked but listed with their pin
-  count and pitch, to be booked by hand into the same event;
-- decisions are remembered per comment + footprint for the next BOM.
-
-A plan for N boards shows what is taken and what is short and writes nothing;
-booking needs the plan id and fails without changes if the stock no longer
-covers it. A booked event can be reverted from its page (or with the
-`revert_event` tool): a new event gives every stock change back.
-
-The steps are made for an AI assistant: `/api/mcp` is an MCP server
-(Streamable HTTP) with tools to search the stock, analyze a BOM, plan and book
-it (`bom_build`: one step from BOM text to a plan, asking only about
-undecided lines), create, update and move items (e.g. recording a
-purchase from an invoice), keep the shopping list, and change stock. Create an API token under ⚙ → **API tokens** (allow
-changes for booking), then in Claude Code:
+`/api/mcp` is an MCP server (Streamable HTTP). Create an API token in the
+account menu → **API tokens** (allow changes to book), then, for example in
+Claude Code:
 
 ```sh
 claude mcp add --transport http stash https://stash.example.com/api/mcp --header "Authorization: Bearer <token>"
 ```
 
-## API overview
+and ask it to build a board from a BOM export. The server parses Altium,
+KiCad and Eagle BOMs (CSV or tab separated), reads packages from footprint
+names (`RESC2012X60N` → 0805, `SOT95P230X110-3N` → SOT-23) and matches each
+line:
 
-Every endpoint except login requires a session cookie or an API token
-(`Authorization: Bearer <token>`; read-only tokens may only GET); results are
-filtered by the user's visibility. Errors are `{ error: { code, message, params }, fieldErrors? }`.
+- the comment/value column is the exact part; package, designator and
+  library name only add or subtract confidence;
+- only exact matches are taken automatically; near misses are offered;
+- connectors cut from stock pieces (pin header strips, terminal blocks) are
+  listed to be booked by hand;
+- decisions are remembered for the next BOM.
 
-| | |
-|---|---|
-| `POST /api/auth/login` · `logout` · `password` · `GET /api/auth/me` | session |
-| `GET /api/types` · `GET /api/config` | item types (labels in the request language); public URL and currency |
-| `PATCH /api/auth/me` `{locale}` | preferred language (`hu`, `en`, or `null` = browser) |
-| `GET /api/locations` · `GET/PATCH/DELETE /api/locations/:id` · `POST /api/locations` | locations (writes: admin) |
-| `PUT /api/locations/:id/access` `{userIds}` | who can see it (admin) |
-| `GET /api/items?q=&type=&low=1` | search, filter, low stock |
-| `POST /api/items` · `GET/PATCH/DELETE /api/items/:id` | items |
-| `POST /api/items/:id/stock` `{delta}` or `{set}`, optional `note`, `event` | stock change / stocktake |
-| `POST /api/items/:id/move` `{locationId}` | move |
-| `GET /api/items/:id/movements` · `/api/locations/:id/movements` (`subtree`, `reason`, `since`, `limit`, `offset`) | history |
-| `GET /api/overview` | home page: counts, low stock, recent movements and events |
-| `GET/POST /api/shopping` · `PATCH/DELETE /api/shopping/:id` · `POST /api/shopping/clear-done` · `GET /api/export/shopping.csv` | shopping list (entries + low-stock items) |
-| `POST /api/locations/:id/stocktake` `{counts: [{itemId, quantity}]}` | stocktake of a location: differences as one event |
-| `GET/POST /api/events` · `GET/PATCH/DELETE /api/events/:id` | events (rename/delete: creator or admin) |
-| `POST /api/events/:id/revert` | gives back all stock changes of an event in a new event (once; creator or admin) |
-| `GET /api/export/items.csv?q=&type=&low=` · `GET /api/export/locations.csv` | CSV export |
-| `POST /api/import/items` · `/api/import/locations` `{csv, dryRun, createLocations, event}` | CSV import (`dryRun: true` = preview) |
-| `GET/POST /api/users` · `PATCH/DELETE /api/users/:id` | accounts (admin) |
-| `GET/POST /api/tokens` · `DELETE /api/tokens/:id` | the user's API tokens (browser session only) |
-| `POST /api/bom/analyze` `{text}` · `/api/bom/plan` `{name, boards, lines}` · `/api/bom/commit` `{planId}` | BOM import |
-| `POST /api/mcp` | MCP endpoint (Streamable HTTP, stateless) |
+The plan for N boards shows what is taken and what is missing; nothing is
+written until you approve it, and the booked event can be reverted. The same
+tools record purchases from an invoice and fill the shopping list. Tool list
+and HTTP API: [docs/api.md](docs/api.md).
 
-## Roadmap
+## Development
 
-- a BOM import page in the web UI (the API and the MCP tools exist)
-- XLSX BOMs
+[docs/development.md](docs/development.md): layout, running from source,
+tests, schema migrations, catalog changes, adding a language. Design
+decisions: [SPEC.md](SPEC.md).
 
 ## License
 

@@ -6,6 +6,7 @@
 //   stash catalog check                validate the catalog packs (+ labels) and the stored data against them
 //   stash db migrate                   apply pending schema migrations (the server does this too)
 //   stash db backup                    consistent copy into data/backups/
+//   stash db demo                      sample data (English) in an empty database, for trying stash out
 
 import { createInterface } from 'node:readline';
 import { loadConfig } from './config.ts';
@@ -14,6 +15,8 @@ import { describePlan, planEvolution } from './catalog/evolution.ts';
 import { openDatabase } from './db/database.ts';
 import { backupDatabase } from './db/migrations.ts';
 import { createUser, findUserByName, listUsers, setPassword } from './domain/users.ts';
+import { createServices } from './services.ts';
+import { seedDemo } from './demo.ts';
 import { AppError, invalid } from './errors.ts';
 
 const [cmd, sub, ...rest] = process.argv.slice(2);
@@ -26,7 +29,8 @@ function usage(): never {
   stash user passwd <name>
   stash catalog check
   stash db migrate
-  stash db backup`);
+  stash db backup
+  stash db demo`);
   process.exit(2);
 }
 
@@ -93,6 +97,15 @@ try {
     const db = openDb();
     console.log(backupDatabase(db, config.dbPath, 'manual'));
     db.close();
+  } else if (cmd === 'db' && sub === 'demo') {
+    const catalog = loadPacks(resolvePacks(config.catalog));
+    catalog.locale = config.defaultLocale;
+    const db = openDb();
+    const admin = listUsers(db).find((u) => u.role === 'admin');
+    if (!admin) throw invalid('demo.noAdmin');
+    const done = seedDemo(createServices(db, catalog), { ...admin, lang: config.defaultLocale });
+    db.close();
+    console.log(`demo data: ${done.locations} locations, ${done.items} items (as ${admin.username})`);
   } else if (cmd === 'user') {
     const db = openDb();
     if (sub === 'list') {

@@ -25,6 +25,10 @@
       "cannotDemoteSelf": "saját magad admin jogát nem veheted el",
       "cannotDeleteSelf": "saját magadat nem törölheted"
     },
+    "demo": {
+      "notEmpty": "mintaadat csak üres adatbázisba kerülhet",
+      "noAdmin": "előbb hozz létre egy admint (stash user add <név> --admin)"
+    },
     "token": {
       "nameRequired": "a token neve kötelező",
       "notFound": "nincs ilyen token"

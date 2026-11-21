@@ -206,7 +206,7 @@ language's labels.
     booking by hand. Decisions are remembered (`bom_match`: comment + footprint
     -> item / manual / skip). A plan for N boards writes nothing; booking needs
     its id. Made for an AI assistant through the MCP endpoint (`/api/mcp`,
-    API tokens); see the README.
+    API tokens); see the README and docs/api.md.
 - **Low stock:** items with `quantity < min_stock`.
 - **Shopping list** (`shopping_item`): entries linked to an item or free text
   (parts not in the stock yet, e.g. from a board build), with quantity,
