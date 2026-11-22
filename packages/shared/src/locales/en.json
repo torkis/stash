@@ -47,6 +47,9 @@
       "invalidData": "invalid data",
       "typeNotAllowed": "this type cannot be stored here; allowed: {{allowed}}",
       "noItemsHere": "no items can be stored here",
+      "dateInvalid": "not a valid date (YYYY-MM-DD)",
+      "noExpiry": "this item type does not track expiry dates",
+      "lotsExceedQuantity": "the dated pieces add up to more than the {{quantity}} in stock",
       "quantityInvalid": "the quantity must be a non-negative whole number",
       "deltaInvalid": "the change must be a non-zero whole number",
       "notEnoughStock": "only {{quantity}} in stock"
@@ -196,7 +199,8 @@
       "recentEvents": "Recent events",
       "allEvents": "All events",
       "recentMovements": "Recent movements",
-      "noActivity": "No stock movements yet."
+      "noActivity": "No stock movements yet.",
+      "expiringTitle": "Expiring soon"
     },
     "stock": {
       "take": "Take",
@@ -484,6 +488,25 @@
       "nothingChanged": "Every count matched; nothing to book.",
       "counted": "counted",
       "was": "was {{count}}"
+    },
+    "expiry": {
+      "title": "Expiry dates",
+      "expires": "Expires",
+      "optional": "Expiry date (optional)",
+      "undated_one": "{{count}} without a date",
+      "undated_other": "{{count}} without a date",
+      "expired": "expired",
+      "soon": "expires soon",
+      "edit": "Edit dates",
+      "addRow": "+ Date",
+      "remove": "Remove",
+      "none": "No dates recorded.",
+      "pageTitle": "Expiring",
+      "showAll": "Every dated item",
+      "nothing": "Nothing is expired or about to expire.",
+      "hint": "Taking stock uses up the earliest dates first.",
+      "warn_one": "warns {{count}} day ahead",
+      "warn_other": "warns {{count}} days ahead"
     }
   }
 }

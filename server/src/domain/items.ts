@@ -4,7 +4,7 @@ import type { Locale } from '@stash/shared/i18n';
 import { invalid, notFound, fieldError } from '../errors.ts';
 import { canSee, visibleFilter, visibleLocationIds } from './access.ts';
 import type { Locations } from './locations.ts';
-import type { Item, ItemDetail, ItemWithLocation, Actor } from '@stash/shared/model';
+import type { Item, ItemDetail, ItemWithLocation, Actor, ExpiryStatus, ExpiringLot, ItemExpiry, Lot } from '@stash/shared/model';
 
 export interface ItemRow {
   id: number;
@@ -26,6 +26,8 @@ export interface ItemInput {
   quantity?: number | string | null;
   minStock?: number | string | null;
   note?: string | null;
+  /** Expiry date (YYYY-MM-DD) of the initial quantity, for types that track expiry. */
+  expires?: string | null;
 }
 
 export interface SearchQuery {
@@ -36,6 +38,32 @@ export interface SearchQuery {
 }
 
 export type Items = ReturnType<typeof createItems>;
+
+/** Today as YYYY-MM-DD in the server's time zone (TZ). */
+export function today(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/** YYYY-MM-DD plus `days`. */
+function addDays(date: string, days: number): string {
+  const d = new Date(`${date}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+export function expiryStatus(expires: string, warnDays: number, now = today()): ExpiryStatus {
+  return expires < now ? 'expired' : expires <= addDays(now, warnDays) ? 'soon' : 'ok';
+}
+
+/** A valid calendar date as YYYY-MM-DD (also accepts YYYY.MM.DD and YYYY/MM/DD). */
+export function parseDate(v: unknown, field = 'expires'): string {
+  const m = /^(\d{4})[-./](\d{1,2})[-./](\d{1,2})\.?$/.exec(String(v ?? '').trim());
+  const iso = m ? `${m[1]}-${m[2]!.padStart(2, '0')}-${m[3]!.padStart(2, '0')}` : '';
+  if (!m || new Date(`${iso}T12:00:00Z`).toISOString().slice(0, 10) !== iso)
+    throw invalid('item.dateInvalid', {}, [fieldError(field, 'item.dateInvalid')]);
+  return iso;
+}
 
 export function createItems(db: Db, catalog: Catalog, getLocations: () => Locations) {
   const locations = () => getLocations();
@@ -58,9 +86,115 @@ export function createItems(db: Db, catalog: Catalog, getLocations: () => Locati
       minStock,
       ownMinStock: r.min_stock,
       low: minStock !== null && r.quantity < minStock,
+      expiry: expiryOf(r),
       createdAt: r.created_at,
       updatedAt: r.updated_at,
     };
+  }
+
+  // ---- lots (expiry dates), for types with `expiry`
+
+  const tracksExpiry = (type: string) => Boolean(catalog.get(type)?.expiry);
+
+  function lotsOf(itemId: number): Lot[] {
+    return db.prepare('SELECT expires, quantity FROM item_lot WHERE item_id = ? ORDER BY expires').all(itemId) as Lot[];
+  }
+
+  function expiryOf(r: ItemRow): ItemExpiry | undefined {
+    const exp = catalog.get(r.type)?.expiry;
+    if (!exp) return undefined;
+    const lots = lotsOf(r.id);
+    const next = lots[0]?.expires ?? null;
+    return {
+      lots,
+      undated: r.quantity - lots.reduce((n, l) => n + l.quantity, 0),
+      next,
+      status: next ? expiryStatus(next, exp.warnDays) : null,
+    };
+  }
+
+  /** Adds `n` pieces with an expiry date (merged with a lot of the same date). */
+  function addLot(itemId: number, expires: string, n: number): void {
+    if (n <= 0) return;
+    db.prepare(
+      'INSERT INTO item_lot (item_id, expires, quantity) VALUES (?, ?, ?) ON CONFLICT (item_id, expires) DO UPDATE SET quantity = quantity + excluded.quantity',
+    ).run(itemId, expires, n);
+  }
+
+  /** Takes `n` pieces: from the earliest lots first, then from the undated rest. */
+  function consumeLots(itemId: number, n: number): void {
+    let left = n;
+    for (const lot of db.prepare('SELECT id, quantity FROM item_lot WHERE item_id = ? ORDER BY expires').all(itemId) as Array<{
+      id: number;
+      quantity: number;
+    }>) {
+      if (left <= 0) break;
+      const used = Math.min(left, lot.quantity);
+      if (used === lot.quantity) db.prepare('DELETE FROM item_lot WHERE id = ?').run(lot.id);
+      else db.prepare('UPDATE item_lot SET quantity = quantity - ? WHERE id = ?').run(used, lot.id);
+      left -= used;
+    }
+  }
+
+  /** Replaces the dated lots of an item (dates are corrected, the quantity does not change). */
+  function setLots(user: Actor, id: number, lots: Array<{ expires?: unknown; quantity?: unknown }>): ItemDetail {
+    const r = getRow(user, id);
+    if (!tracksExpiry(r.type)) throw invalid('item.noExpiry');
+    const merged = new Map<string, number>();
+    lots.forEach((l, i) => {
+      const date = parseDate(l.expires, `lots.${i}.expires`);
+      const q = Number(l.quantity);
+      if (!Number.isInteger(q) || q < 1)
+        throw invalid('item.quantityInvalid', {}, [fieldError(`lots.${i}.quantity`, 'item.quantityInvalid')]);
+      merged.set(date, (merged.get(date) ?? 0) + q);
+    });
+    const total = [...merged.values()].reduce((a, b) => a + b, 0);
+    if (total > r.quantity) throw invalid('item.lotsExceedQuantity', { quantity: r.quantity });
+    db.transaction(() => {
+      db.prepare('DELETE FROM item_lot WHERE item_id = ?').run(id);
+      for (const [date, q] of merged) addLot(id, date, q);
+    })();
+    return get(user, id);
+  }
+
+  /** Lots that are expired or expire within their type's warning days, earliest first. */
+  function expiring(user: Actor, { all = false, locationId }: { all?: boolean; locationId?: number } = {}): ExpiringLot[] {
+    const warn = Object.fromEntries([...catalog.types.values()].filter((t) => t.expiry).map((t) => [t.name, t.expiry!.warnDays]));
+    const f = visibleFilter(visibleLocationIds(db, user), 'i.location_id');
+    const where = [f.sql, 'i.type IN (SELECT key FROM json_each(?))'];
+    const params: unknown[] = [...f.params, JSON.stringify(warn)];
+    if (locationId) {
+      where.push('i.location_id = ?');
+      params.push(locationId);
+    }
+    const rows = db
+      .prepare(
+        `SELECT lot.expires, lot.quantity AS lot_quantity, i.*, l.name AS location_name, l.short_name AS location_short_name,
+                l.title_format AS location_title_format
+         FROM item_lot lot JOIN item i ON i.id = lot.item_id JOIN location l ON l.id = i.location_id
+         WHERE ${where.join(' AND ')} ORDER BY lot.expires, i.title COLLATE NOCASE`,
+      )
+      .all(...params) as Array<
+      ItemRow & {
+        expires: string;
+        lot_quantity: number;
+        location_name: string;
+        location_short_name: string | null;
+        location_title_format: string | null;
+      }
+    >;
+    const now = today();
+    return rows
+      .map((r) => ({
+        expires: r.expires,
+        quantity: r.lot_quantity,
+        status: expiryStatus(r.expires, warn[r.type]!, now),
+        item: {
+          ...toItem(r, user.lang, r.location_title_format),
+          location: { id: r.location_id, name: r.location_name, shortName: r.location_short_name },
+        },
+      }))
+      .filter((x) => all || x.status !== 'ok');
   }
 
   function itemsOf(locationId: number, lang: Locale): Item[] {
@@ -153,6 +287,8 @@ export function createItems(db: Db, catalog: Catalog, getLocations: () => Locati
     const data = validateData(type, input.data);
     const quantity = parseCount(input.quantity, 'quantity');
     const minStock = parseMinStock(input.minStock);
+    const expires = input.expires ? parseDate(input.expires) : null;
+    if (expires && !tracksExpiry(type)) throw invalid('item.noExpiry', {}, [fieldError('expires', 'item.noExpiry')]);
     const id = db.transaction(() => {
       const id = Number(
         db
@@ -165,6 +301,7 @@ export function createItems(db: Db, catalog: Catalog, getLocations: () => Locati
       db.prepare(
         `INSERT INTO stock_movement (item_id, delta, reason, to_location_id, note, user_id, event_id) VALUES (?, ?, 'create', ?, ?, ?, ?)`,
       ).run(id, quantity, locationId, input.note ?? null, user.id, eventId);
+      if (expires) addLot(id, expires, quantity);
       index(id);
       return id;
     })();
@@ -187,6 +324,7 @@ export function createItems(db: Db, catalog: Catalog, getLocations: () => Locati
         nowIso(),
         id,
       );
+      if (!tracksExpiry(type)) db.prepare('DELETE FROM item_lot WHERE item_id = ?').run(id);
       index(id);
     })();
     return get(user, id);
@@ -253,6 +391,11 @@ export function createItems(db: Db, catalog: Catalog, getLocations: () => Locati
     update,
     remove,
     search,
+    tracksExpiry,
+    addLot,
+    consumeLots,
+    setLots,
+    expiring,
   };
 }
 

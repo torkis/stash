@@ -24,6 +24,7 @@ types:
   Resin:
     parent: 3D Printing Supply
     quantity_unit: bottle
+    expiry: { warn_days: 60 }
     fields:
       kind:   { type: string, required: true, suggestions: [standard, abs_like, water_washable, tough, flexible, castable, dental] }
       color:  { type: color, suggestions: [black, white, gray, beige, red, blue, green, yellow, transparent] }

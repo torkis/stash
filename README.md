@@ -28,6 +28,9 @@ from a BOM takes one step with an AI assistant.
 - **History and events**: a purchase or a board build groups its stock
   changes; an event can be reverted in one click.
 - **Shopping list** with the items that are low on stock.
+- **Expiry dates** for food, supplies and other types that turn them on: the
+  pieces are kept in lots by date, taking uses up the earliest first, and an
+  "Expiring soon" list warns ahead (14 days for food, 30 for supplies).
 - **BOM import** (Altium, KiCad, Eagle) through an
   [MCP](https://modelcontextprotocol.io) endpoint: the assistant matches the
   lines to your stock, asks about the uncertain ones, plans N boards and books

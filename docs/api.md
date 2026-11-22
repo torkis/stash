@@ -17,6 +17,8 @@ request's language.
 | `POST /api/items` · `GET/PATCH/DELETE /api/items/:id` | items |
 | `POST /api/items/:id/stock` `{delta}` or `{set}`, optional `note`, `event` | stock change / stocktake |
 | `POST /api/items/:id/move` `{locationId}` | move |
+| `PUT /api/items/:id/lots` `{lots: [{expires, quantity}]}` | correct the expiry dates of an item (types with `expiry`); `expires` (YYYY-MM-DD) is also accepted by `POST /api/items` and the stock change |
+| `GET /api/expiring?all=1&locationId=` | lots that are expired or expire soon (`all`: every dated lot) |
 | `GET /api/items/:id/movements` · `/api/locations/:id/movements` (`subtree`, `reason`, `since`, `limit`, `offset`) | history |
 | `GET /api/overview` | home page: counts, low stock, recent movements and events |
 | `GET/POST /api/shopping` · `PATCH/DELETE /api/shopping/:id` · `POST /api/shopping/clear-done` · `GET /api/export/shopping.csv` | shopping list (entries + low-stock items) |
@@ -42,3 +44,4 @@ describe the BOM and purchase workflows):
 | `list_events`, `get_event`, `revert_event` | events and undoing them |
 | `bom_build` (or `bom_analyze` + `bom_plan`), `bom_commit` | BOM import: match, plan for N boards, book |
 | `shopping_list`, `shopping_add` | the shopping list |
+| `expiring_items` | expired and soon-to-expire lots |

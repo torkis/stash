@@ -5,6 +5,7 @@
 import type { Actor } from '@stash/shared/model';
 import type { Services } from './services.ts';
 import { invalid } from './errors.ts';
+import { today } from './domain/items.ts';
 
 type Data = Record<string, unknown>;
 interface DemoItem {
@@ -12,6 +13,8 @@ interface DemoItem {
   data: Data;
   quantity: number;
   minStock?: number;
+  /** Expiry date of the quantity: days from today (types with expiry). */
+  expiresIn?: number;
 }
 interface DemoLocation {
   name: string;
@@ -251,10 +254,11 @@ const TREE: DemoLocation[] = [
     shortName: 'PANTRY',
     allowedTypes: ['Food'],
     items: [
-      { type: 'Food', data: { name: 'Pasta', size: '500 g', brand: 'Barilla' }, quantity: 4, minStock: 2 },
-      { type: 'Food', data: { name: 'Canned tomatoes', size: '400 g' }, quantity: 3, minStock: 3 },
-      { type: 'Food', data: { name: 'Olive oil', size: '1 l' }, quantity: 2 },
+      { type: 'Food', data: { name: 'Pasta', size: '500 g', brand: 'Barilla' }, quantity: 4, minStock: 2, expiresIn: 40 },
+      { type: 'Food', data: { name: 'Canned tomatoes', size: '400 g' }, quantity: 3, minStock: 3, expiresIn: 9 },
+      { type: 'Food', data: { name: 'Olive oil', size: '1 l' }, quantity: 2, expiresIn: 300 },
       { type: 'Food', data: { name: 'Rice', size: '1 kg' }, quantity: 0 },
+      { type: 'Food', data: { name: 'Coconut milk', size: '400 ml' }, quantity: 1, expiresIn: -3 },
     ],
   },
   {
@@ -268,6 +272,13 @@ const TREE: DemoLocation[] = [
     ],
   },
 ];
+
+/** YYYY-MM-DD, `days` from today. */
+function inDays(days: number): string {
+  const d = new Date(`${today()}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
 
 /** Fills an empty database with the demo data, as the given admin. */
 export function seedDemo(s: Services, admin: Actor): { locations: number; items: number } {
@@ -284,7 +295,9 @@ export function seedDemo(s: Services, admin: Actor): { locations: number; items:
     const created = s.locations.create(admin, { ...input, parentId });
     locations++;
     for (const it of list ?? []) {
-      const item = s.items.create(admin, { ...it, locationId: created.id }, initial.id);
+      const { expiresIn, ...input } = it;
+      const expires = expiresIn === undefined ? undefined : inDays(expiresIn);
+      const item = s.items.create(admin, { ...input, locationId: created.id, expires }, initial.id);
       ids.set(`${it.type} ${Object.values(it.data).join(' ')}`, item.id);
       items++;
     }
@@ -320,6 +333,8 @@ export function seedDemo(s: Services, admin: Actor): { locations: number; items:
       s.stock.change(admin, id(key), { delta, event: 'Greenhouse controller ×2', note: 'v1.1 boards' });
     s.stock.change(admin, id('Metric Screw M3 8'), { delta: -8, note: 'Printer enclosure' });
     s.stock.change(admin, id('Food Pasta'), { delta: -1 });
+    s.stock.change(admin, id('Food Pasta'), { delta: 2, expires: inDays(220), event: 'Weekly shopping' });
+    s.stock.change(admin, id('Supply Toothpaste'), { delta: 1, expires: inDays(20), event: 'Weekly shopping' });
     s.stock.change(admin, id('Fabric cotton'), { delta: -60, event: 'Summer dress' });
     s.stock.change(admin, id('Sewing Thread'), { delta: -1, event: 'Summer dress' });
     s.stock.change(admin, id('Zipper'), { delta: -1, event: 'Summer dress' });

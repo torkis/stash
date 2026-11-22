@@ -24,6 +24,7 @@ export default function ItemNew() {
   const [typeName, setTypeName] = useState('');
   const [values, setValues] = useState<FormValues>({});
   const [quantity, setQuantity] = useState('');
+  const [expires, setExpires] = useState('');
   const [errors, setErrors] = useState<FieldError[]>([]);
   const [message, setMessage] = useState<string | null>(null);
 
@@ -58,11 +59,18 @@ export default function ItemNew() {
     setErrors([]);
     setMessage(null);
     try {
-      const item = await api.post<ItemDetail>('/items', { type: typeName, locationId, data: values, quantity: quantity || 0 });
+      const item = await api.post<ItemDetail>('/items', {
+        type: typeName,
+        locationId,
+        data: values,
+        quantity: quantity || 0,
+        expires: type?.expiry && expires ? expires : undefined,
+      });
       storage.set(LAST_KEY, JSON.stringify({ type: typeName }));
       if (next) {
         setMessage(t('itemNew.added', { title: item.title }));
         setQuantity('');
+        setExpires('');
       } else {
         void navigate(`/${locationId}`);
       }
@@ -98,6 +106,12 @@ export default function ItemNew() {
         {t('itemNew.quantity')}
         <input inputMode="numeric" value={quantity} onChange={(e) => setQuantity(e.target.value)} placeholder="0" />
       </label>
+      {type?.expiry && (
+        <label>
+          {t('expiry.optional')}
+          <input type="date" value={expires} onChange={(e) => setExpires(e.target.value)} />
+        </label>
+      )}
       {general.map((e, i) => (
         <div key={i} className="error">
           {e.field ? `${e.field}: ` : ''}

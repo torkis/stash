@@ -37,6 +37,10 @@ export const fmtDate = (s: string) =>
     minute: '2-digit',
   });
 
+/** A calendar date (YYYY-MM-DD) in the UI language. */
+export const fmtDay = (d: string) =>
+  new Date(`${d}T12:00:00`).toLocaleDateString(currentLocale(), { year: 'numeric', month: '2-digit', day: '2-digit' });
+
 let currency = 'EUR';
 /** Currency of price fields, from the server configuration (STASH_CURRENCY). */
 export const setCurrency = (code: string | undefined) => {

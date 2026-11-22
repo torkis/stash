@@ -47,6 +47,9 @@
       "invalidData": "hibás adatok",
       "typeNotAllowed": "ez a típus nem tehető erre a helyre; megengedett: {{allowed}}",
       "noItemsHere": "erre a helyre nem tehető elem",
+      "dateInvalid": "érvénytelen dátum (ÉÉÉÉ-HH-NN)",
+      "noExpiry": "ennél a típusnál nincs lejárati dátum",
+      "lotsExceedQuantity": "a dátumos darabok összege több, mint a készleten lévő {{quantity}}",
       "quantityInvalid": "a mennyiség nemnegatív egész szám",
       "deltaInvalid": "a változás nem nulla egész szám",
       "notEnoughStock": "csak {{quantity}} db van"
@@ -196,7 +199,8 @@
       "recentEvents": "Legutóbbi események",
       "allEvents": "Összes esemény",
       "recentMovements": "Legutóbbi mozgások",
-      "noActivity": "Még nincs készletmozgás."
+      "noActivity": "Még nincs készletmozgás.",
+      "expiringTitle": "Hamarosan lejár"
     },
     "stock": {
       "take": "Elvétel",
@@ -484,6 +488,25 @@
       "nothingChanged": "Minden darabszám egyezett, nem volt mit könyvelni.",
       "counted": "számolt",
       "was": "volt {{count}}"
+    },
+    "expiry": {
+      "title": "Lejárati dátumok",
+      "expires": "Lejárat",
+      "optional": "Lejárat (nem kötelező)",
+      "undated_one": "{{count}} dátum nélkül",
+      "undated_other": "{{count}} dátum nélkül",
+      "expired": "lejárt",
+      "soon": "hamarosan lejár",
+      "edit": "Dátumok szerkesztése",
+      "addRow": "+ Dátum",
+      "remove": "Törlés",
+      "none": "Nincs megadott dátum.",
+      "pageTitle": "Lejáró tételek",
+      "showAll": "Az összes dátumos tétel",
+      "nothing": "Semmi nem járt le, és nem is jár le hamarosan.",
+      "hint": "Elvételkor a legkorábban lejáró fogy először.",
+      "warn_one": "{{count}} nappal előtte jelez",
+      "warn_other": "{{count}} nappal előtte jelez"
     }
   }
 }

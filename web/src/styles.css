@@ -1136,3 +1136,38 @@ button.section-toggle {
   height: 2.2rem;
   padding: 0.1rem;
 }
+
+/* expiry dates */
+.expiry {
+  white-space: nowrap;
+}
+.expiry-soon {
+  color: var(--warn);
+  font-weight: 600;
+}
+.expiry-expired {
+  color: var(--danger);
+  font-weight: 600;
+}
+.lots {
+  list-style: none;
+  margin: 0 0 0.5rem;
+  padding: 0;
+}
+.lots li {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.25rem 0;
+}
+.lot-row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+.lot-row input[type='date'] {
+  flex: 2;
+}
+.lot-row input[inputmode='numeric'] {
+  flex: 1;
+  min-width: 4rem;
+}

@@ -36,7 +36,11 @@ Recording a purchase (invoice, order confirmation, a list from the user):
    location, anything unclear. Fill fields from the invoice and your own knowledge (package, rating, manufacturer, mpn).
 3. After the user approves: stock_change (delta = received pieces) for existing items and create_item for new ones,
    all into one event named after the purchase (e.g. "Lomex 2026-11-20 #12345").
-4. Offer to check off the matching shopping list entries (shopping_list); the user does it on the Shopping page.`;
+4. Offer to check off the matching shopping list entries (shopping_list); the user does it on the Shopping page.
+
+Expiry dates: types with "expiry" in list_types (food, supplies, resin…) keep the pieces in lots by date. Pass
+"expires" (YYYY-MM-DD, from the package or the user) when adding them with stock_change or create_item; taking uses up
+the earliest lots first. expiring_items lists what is expired or expires soon.`;
 
 const text = (value: unknown) => ({ content: [{ type: 'text' as const, text: JSON.stringify(value, null, 1) }] });
 
@@ -49,6 +53,7 @@ const item = (it: ItemWithLocation) => ({
   low: it.low,
   location: { id: it.location.id, name: oneLine(it.location.shortName || it.location.name) },
   data: it.data,
+  ...(it.expiry ? { lots: it.expiry.lots, undated: it.expiry.undated } : {}),
 });
 /** A match candidate in brief: the title carries value, rating and package. */
 const candidate = (c: BomCandidate) => ({
@@ -457,6 +462,8 @@ export function createMcpServer(s: Services, user: Actor, canWrite: boolean): Mc
           minStock: t.minStock,
           // the quantity counts this unit (e.g. cm of fabric, skeins of yarn); null: pieces
           quantityUnit: t.quantityUnit?.key ?? null,
+          // expiry dates are kept per lot; pass "expires" when adding stock
+          expiry: t.expiry,
           fields: t.fields.map((f) => ({
             key: f.key,
             label: f.label,
@@ -489,13 +496,18 @@ export function createMcpServer(s: Services, user: Actor, canWrite: boolean): Mc
         min_stock: z.number().int().min(0).nullable().optional(),
         event: z.string().optional().describe('event name; created if new'),
         note: z.string().optional(),
+        expires: z.string().optional().describe('expiry date YYYY-MM-DD of the quantity (types with expiry only)'),
       },
       annotations: { destructiveHint: false, idempotentHint: false, openWorldHint: false },
     },
-    async ({ type, location_id, quantity, data, min_stock, event, note }) =>
+    async ({ type, location_id, quantity, data, min_stock, event, note, expires }) =>
       run(true, () => {
         const eventId = event ? s.stock.resolveEvent(user, { event }) : null;
-        const it = s.items.create(user, { type, locationId: location_id, quantity, data, minStock: min_stock, note }, eventId);
+        const it = s.items.create(
+          user,
+          { type, locationId: location_id, quantity, data, minStock: min_stock, note, expires },
+          eventId,
+        );
         return { ...item(it), path: it.path.map((p) => oneLine(p.name)).join(' / ') };
       }),
   );
@@ -552,14 +564,36 @@ export function createMcpServer(s: Services, user: Actor, canWrite: boolean): Mc
         set: z.number().int().min(0).optional().describe('actual count (stocktake)'),
         event: z.string().optional(),
         note: z.string().optional(),
+        expires: z.string().optional().describe('expiry date YYYY-MM-DD of the pieces added (types with expiry only)'),
       },
       annotations: { destructiveHint: false, idempotentHint: false, openWorldHint: false },
     },
-    async ({ item_id, delta, set, event, note }) =>
+    async ({ item_id, delta, set, event, note, expires }) =>
       run(true, () => {
-        const it = s.stock.change(user, item_id, { delta, set, event, note });
-        return { id: it.id, title: it.title, quantity: it.quantity };
+        const it = s.stock.change(user, item_id, { delta, set, event, note, expires });
+        return { id: it.id, title: it.title, quantity: it.quantity, ...(it.expiry ? { lots: it.expiry.lots } : {}) };
       }),
+  );
+
+  server.registerTool(
+    'expiring_items',
+    {
+      title: 'Expiring items',
+      description:
+        "Lots that are past their expiry date or expire within their type's warning days (all: every dated lot), earliest first.",
+      inputSchema: { all: z.boolean().optional(), location_id: z.number().int().optional() },
+      annotations: readOnly,
+    },
+    async ({ all, location_id }) =>
+      run(false, () =>
+        s.items.expiring(user, { all, locationId: location_id }).map((l) => ({
+          expires: l.expires,
+          status: l.status,
+          quantity: l.quantity,
+          item: { id: l.item.id, title: l.item.title, quantity: l.item.quantity },
+          location: oneLine(l.item.location.shortName || l.item.location.name),
+        })),
+      ),
   );
 
   return server;

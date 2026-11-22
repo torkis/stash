@@ -14,6 +14,8 @@ types:
 
   Food:
     parent: Household
+    expiry: { warn_days: 14 }
 
   Supply:
     parent: Household
+    expiry: { warn_days: 30 }

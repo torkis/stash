@@ -2,7 +2,7 @@
 // hobby or field (core, electronics, hardware, household…):
 //
 //   <pack>/types.yaml              types:  new types
-//                                  extend: fields (and title, min_stock, quantity_unit) added to types of earlier packs
+//                                  extend: fields (and title, min_stock, quantity_unit, expiry) added to types of earlier packs
 //   <pack>/labels.<locale>.properties   labels in one language (keys without a locale suffix)
 //   <pack>/labels.properties       language-neutral labels (or keys with a locale suffix)
 //   <pack>/bom.yaml                BOM import settings (electronics)
@@ -34,7 +34,7 @@ export interface PackOptions {
 }
 
 const isDir = (p: string) => existsSync(p) && statSync(p).isDirectory();
-const EXTEND_KEYS = ['fields', 'title', 'min_stock', 'quantity_unit'];
+const EXTEND_KEYS = ['fields', 'title', 'min_stock', 'quantity_unit', 'expiry'];
 
 /** The packs to load, in order: core, the chosen ones, local. */
 export function resolvePacks({ bundledDir, configDir, packs }: PackOptions): Pack[] {

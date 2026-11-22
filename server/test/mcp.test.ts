@@ -57,7 +57,16 @@ test('rejects requests without a valid token', async () => {
 test('tools: search, read-only tokens cannot change stock', async () => {
   const client = await connect(tokens.read);
   const names = (await client.listTools()).tools.map((t) => t.name);
-  for (const n of ['search_items', 'get_item', 'bom_analyze', 'bom_plan', 'bom_commit', 'stock_change', 'revert_event'])
+  for (const n of [
+    'search_items',
+    'get_item',
+    'bom_analyze',
+    'bom_plan',
+    'bom_commit',
+    'stock_change',
+    'revert_event',
+    'expiring_items',
+  ])
     assert.ok(names.includes(n), n);
 
   const found = json(await client.callTool({ name: 'search_items', arguments: { query: '10k 0805' } }));

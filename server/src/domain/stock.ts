@@ -4,7 +4,7 @@ import { nowIso, type Db } from '../db/database.ts';
 import { invalid, notFound, forbidden, fieldError } from '../errors.ts';
 import { message } from '../messages.ts';
 import { visibleFilter, visibleLocationIds } from './access.ts';
-import type { Items } from './items.ts';
+import { parseDate, type Items } from './items.ts';
 import {
   isAdmin,
   type EventRef,
@@ -25,6 +25,8 @@ export interface StockInput {
   /** Event name; reused if it exists (case-insensitive), created otherwise. */
   event?: string | null;
   eventId?: number | null;
+  /** Expiry date (YYYY-MM-DD) of the pieces added, for types that track expiry. */
+  expires?: string | null;
 }
 
 export interface EventInput {
@@ -198,8 +200,10 @@ export function createStock(db: Db, items: Items) {
     })();
   }
 
-  function change(user: Actor, id: number, { delta, set, note, event, eventId }: StockInput = {}): ItemDetail {
+  function change(user: Actor, id: number, { delta, set, note, event, eventId, expires }: StockInput = {}): ItemDetail {
     const r = items.getRow(user, id);
+    const date = expires ? parseDate(expires) : null;
+    if (date && !items.tracksExpiry(r.type)) throw invalid('item.noExpiry', {}, [fieldError('expires', 'item.noExpiry')]);
     let d: number;
     let reason: 'add' | 'take' | 'correction';
     if (set !== undefined && set !== null && set !== '') {
@@ -224,6 +228,8 @@ export function createStock(db: Db, items: Items) {
         db.prepare(
           `INSERT INTO stock_movement (item_id, delta, reason, from_location_id, note, user_id, event_id) VALUES (?, ?, ?, ?, ?, ?, ?)`,
         ).run(id, d, reason, r.location_id, note?.trim() || null, user.id, ev);
+        if (d < 0) items.consumeLots(id, -d);
+        else if (date) items.addLot(id, date, d);
       })();
     }
     return items.get(user, id);

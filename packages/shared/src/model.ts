@@ -36,6 +36,8 @@ export interface TypeInfo {
   minStock: number | null;
   /** Unit of the quantity with its labels; null: pieces. */
   quantityUnit: { key: string; one: string; other: string } | null;
+  /** Expiry dates are tracked per lot (warn this many days before); null: not tracked. */
+  expiry: { warnDays: number } | null;
   fields: FieldInfo[];
 }
 
@@ -109,8 +111,35 @@ export interface Item {
   minStock: number | null;
   ownMinStock: number | null;
   low: boolean;
+  /** Only for types that track expiry. */
+  expiry?: ItemExpiry;
   createdAt: string;
   updatedAt: string;
+}
+
+/** expired: a lot is past its date; soon: within the type's warning days. */
+export type ExpiryStatus = 'expired' | 'soon' | 'ok';
+
+export interface Lot {
+  /** YYYY-MM-DD */
+  expires: string;
+  quantity: number;
+}
+
+export interface ItemExpiry {
+  /** Pieces with a known date, earliest first. */
+  lots: Lot[];
+  /** Pieces without a date (quantity minus the lots). */
+  undated: number;
+  /** The earliest date, if any. */
+  next: string | null;
+  status: ExpiryStatus | null;
+}
+
+/** A lot on the expiry list. */
+export interface ExpiringLot extends Lot {
+  status: ExpiryStatus;
+  item: ItemWithLocation;
 }
 
 export interface ItemWithLocation extends Item {
@@ -310,6 +339,9 @@ export interface Overview {
   low: number;
   events: number;
   lowItems: ItemWithLocation[];
+  /** Lots that are expired or expire soon (count, and the first few). */
+  expiring: number;
+  expiringLots: ExpiringLot[];
   recentMovements: Movement[];
   recentEvents: StockEvent[];
 }

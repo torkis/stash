@@ -43,7 +43,7 @@ extend:
 ```
 
 `extend:` may add fields or change properties of existing ones (shallow
-merge), and set `title`, `min_stock` or `quantity_unit`. A type defined in two packs is an
+merge), and set `title`, `min_stock`, `quantity_unit` or `expiry`. A type defined in two packs is an
 error.
 
 ## types.yaml
@@ -68,7 +68,8 @@ types:
   plain suggested numbers), `renamed_from` (old keys).
 - **Type keys:** `parent`, `abstract`, `fields`, `title`, `min_stock`,
   `quantity_unit` (what the quantity counts, e.g. `cm`, `skein`; default:
-  pieces), `renamed_from` (old type names), `removed_fields` (dropped keys).
+  pieces), `expiry` (`{ warn_days: 14 }`: expiry dates per lot, warned this
+  many days ahead; `false` turns an inherited one off), `renamed_from` (old type names), `removed_fields` (dropped keys).
 - **Title:** `{field}` substitution; a whitespace-separated chunk is dropped
   when it refers to an empty field ("±{tolerance}%"). SI values are shown with
   units, enum values and suggestions with their labels.

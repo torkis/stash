@@ -112,6 +112,15 @@ quantity count that unit instead of pieces (cm of fabric, skeins of yarn,
 spools of filament). Its labels are `units.<key>=singular|plural`; codes like
 `cm` need none.
 
+**Expiry:** `expiry: { warn_days: 14 }` (inherited, `false` switches it off)
+keeps the pieces of an item in lots by expiry date (`item_lot`); the lots add
+up to at most the quantity, the rest is undated. Adding stock may give a date;
+taking (also stocktake corrections and CSV imports that lower the quantity)
+uses up the earliest lots first. Lot dates can be corrected without changing
+the quantity. Expired lots and those within the warning days are listed on the
+home page, on `/expiring` and by the MCP tool `expiring_items`; the date
+follows the server's time zone (`TZ`).
+
 **Inheritance:** a child gets its parent's fields and may override them by
 key (e.g. `package` becomes an enum). The server resolves the chain at
 startup and compiles one JSON Schema per type; the UI builds forms from the

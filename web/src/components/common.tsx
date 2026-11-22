@@ -5,6 +5,7 @@ import type { Item, ItemWithLocation, LocationRef } from '@stash/shared/model';
 import { api, ApiError } from '../api.ts';
 import StockDialog from './StockDialog.tsx';
 import { Unit } from '../units.tsx';
+import { ItemExpiry } from './Expiry.tsx';
 
 export function Loading({ error }: { error?: Error | null }) {
   const { t } = useTranslation();
@@ -100,6 +101,7 @@ export function ItemList<T extends Item | ItemWithLocation>({
             <span className="sub">
               {it.typeLabel}
               {showLocation && 'location' in it && <> · {it.location.shortName || it.location.name}</>}
+              <ItemExpiry item={it} />
             </span>
           </Link>
           <StockControl item={it} onChange={onItemChange} />

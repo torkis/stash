@@ -40,7 +40,17 @@ const SUGGESTIBLE = new Set<FieldType>(['string', 'text', 'color', 'number', 'in
 const isText = (f: FieldDef) => f.type === 'string' || f.type === 'text' || f.type === 'color';
 
 const FIELD_KEYS = ['type', 'required', 'default', 'unit', 'min', 'max', 'values', 'suggestions', 'renamed_from'];
-const TYPE_KEYS = ['parent', 'abstract', 'fields', 'title', 'min_stock', 'quantity_unit', 'renamed_from', 'removed_fields'];
+const TYPE_KEYS = [
+  'parent',
+  'abstract',
+  'fields',
+  'title',
+  'min_stock',
+  'quantity_unit',
+  'expiry',
+  'renamed_from',
+  'removed_fields',
+];
 
 export interface FieldDef {
   type: FieldType;
@@ -67,6 +77,8 @@ export interface ItemType {
   minStock: number | null;
   /** Unit of the quantity (a key with labels, e.g. "skein", "cm"); null: pieces. */
   quantityUnit: string | null;
+  /** Expiry dates are tracked per lot; warn this many days before. null: not tracked. */
+  expiry: { warnDays: number } | null;
   renamedFrom: string[];
   removedFields: string[];
 }
@@ -83,6 +95,7 @@ interface RawType {
   title?: string;
   min_stock?: number;
   quantity_unit?: string;
+  expiry?: { warn_days?: number } | false | null;
   renamed_from?: string[];
   removed_fields?: string[];
 }
@@ -130,6 +143,7 @@ export function createCatalog(doc: unknown, labels: PropertyEntry[] | string = [
       title: def.title ?? parent?.title ?? null,
       minStock: def.min_stock ?? parent?.minStock ?? null,
       quantityUnit: def.quantity_unit ?? parent?.quantityUnit ?? null,
+      expiry: def.expiry === undefined ? (parent?.expiry ?? null) : parseExpiry(name, def.expiry),
       renamedFrom: stringList(name, 'renamed_from', def.renamed_from),
       removedFields: stringList(name, 'removed_fields', def.removed_fields),
     };
@@ -152,6 +166,17 @@ export function createCatalog(doc: unknown, labels: PropertyEntry[] | string = [
   checkRenames(resolved);
   const entries = typeof labels === 'string' ? parseProperties(labels) : labels;
   return new Catalog(resolved, new CatalogLabels(resolved, entries, labelsSource));
+}
+
+/** expiry: { warn_days: 14 } (or {} for the default), false/null to switch an inherited one off. */
+function parseExpiry(typeName: string, raw: unknown): { warnDays: number } | null {
+  if (raw === false || raw === null) return null;
+  if (typeof raw !== 'object' || Object.keys(raw).some((k) => k !== 'warn_days'))
+    throw new CatalogError(`${typeName}: expiry is { warn_days: <days> } or false`);
+  const days = (raw as { warn_days?: unknown }).warn_days ?? 14;
+  if (!Number.isInteger(days) || (days as number) < 0)
+    throw new CatalogError(`${typeName}: expiry.warn_days must be a whole number`);
+  return { warnDays: days as number };
 }
 
 function toFieldDef(typeName: string, key: string, f: RawField): FieldDef {
@@ -466,6 +491,7 @@ export class Catalog {
       title: t.title,
       minStock: t.minStock,
       quantityUnit: t.quantityUnit ? { key: t.quantityUnit, ...this.unitLabel(t.quantityUnit, locale) } : null,
+      expiry: t.expiry,
       fields: [...t.fields].map(([key, f]) => {
         const { renamedFrom: _renamed, valueRenames: _valueRenames, ...rest } = f;
         return {

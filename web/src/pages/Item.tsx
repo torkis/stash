@@ -5,6 +5,7 @@ import type { ItemDetail, Movement } from '@stash/shared/model';
 import { api, ApiError, errorText, type FieldError } from '../api.ts';
 import { Loading, Breadcrumb, StockControl } from '../components/common.tsx';
 import MovementList from '../components/MovementList.tsx';
+import { LotsCard } from '../components/Expiry.tsx';
 import { useDialog } from '../components/Dialog.tsx';
 import ItemFields, { toFormValues, displayField, orderFields, type FormValues } from '../components/ItemFields.tsx';
 import { useApi } from '../hooks.ts';
@@ -178,6 +179,8 @@ export default function Item() {
           </div>
         </div>
       )}
+
+      {!editing && <LotsCard item={item} onChange={setData} />}
 
       <h3>{t('item.history')}</h3>
       <MovementList movements={history.data ?? []} locName={locName} />

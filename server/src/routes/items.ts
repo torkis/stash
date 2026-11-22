@@ -28,6 +28,7 @@ export function itemRoutes(app: App, { services: s }: RouteContext): void {
           quantity: Type.Optional(LooseInt),
           minStock: Type.Optional(LooseInt),
           note: Type.Optional(Nullable(Type.String())),
+          expires: Type.Optional(Nullable(Type.String())),
         }),
       },
     },
@@ -65,6 +66,7 @@ export function itemRoutes(app: App, { services: s }: RouteContext): void {
           note: Type.Optional(Nullable(Type.String())),
           event: Type.Optional(Nullable(Type.String())),
           eventId: Type.Optional(Nullable(Type.Integer())),
+          expires: Type.Optional(Nullable(Type.String())),
         }),
       },
     },
@@ -80,6 +82,29 @@ export function itemRoutes(app: App, { services: s }: RouteContext): void {
       },
     },
     async (req) => s.stock.move(req.user, req.params.id, req.body),
+  );
+
+  // dated lots of an item (types that track expiry): corrects dates, not the quantity
+  app.put(
+    '/items/:id/lots',
+    {
+      schema: {
+        params: IdParams,
+        body: Type.Object({ lots: Type.Array(Type.Object({ expires: Type.String(), quantity: LooseInt })) }),
+      },
+    },
+    async (req) => s.items.setLots(req.user, req.params.id, req.body.lots),
+  );
+
+  // lots that are expired or expire soon (all=1: every dated lot)
+  app.get(
+    '/expiring',
+    {
+      schema: {
+        querystring: Type.Object({ all: Type.Optional(Type.String()), locationId: Type.Optional(Type.Integer()) }),
+      },
+    },
+    async (req) => s.items.expiring(req.user, { all: req.query.all === '1', locationId: req.query.locationId }),
   );
 
   app.get(

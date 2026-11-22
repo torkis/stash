@@ -44,6 +44,7 @@ export function createServices(db: Db, catalog: Catalog) {
     const lf = visibleFilter(visible, 'id');
     const locationCount = (db.prepare(`SELECT COUNT(*) AS n FROM location WHERE ${lf.sql}`).get(...lf.params) as { n: number }).n;
     const low = items.search(user, { low: true, limit: 100000 });
+    const expiring = items.expiring(user);
     return {
       items: totals.n,
       pieces: totals.pieces,
@@ -51,6 +52,8 @@ export function createServices(db: Db, catalog: Catalog) {
       low: low.length,
       events: (db.prepare('SELECT COUNT(*) AS n FROM stock_event').get() as { n: number }).n,
       lowItems: low.slice(0, 5),
+      expiring: expiring.length,
+      expiringLots: expiring.slice(0, 5),
       recentMovements: stock.movements(user, { limit: 8 }),
       recentEvents: stock.events(user, { limit: 3 }),
     };

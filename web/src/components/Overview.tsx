@@ -6,6 +6,7 @@ import { useApi } from '../hooks.ts';
 import { isStub, type TreeNode } from '../tree.ts';
 import { ItemList, Loading } from './common.tsx';
 import MovementList from './MovementList.tsx';
+import { ExpiringList } from './Expiry.tsx';
 
 /** Home page without a search: counts, low stock and recent activity. */
 export default function Overview() {
@@ -51,6 +52,16 @@ export default function Overview() {
             {data.low > data.lowItems.length && <Link to="/shopping">{t('home.all', { count: data.low })}</Link>}
           </div>
           <ItemList items={data.lowItems} onItemChange={replaceLow} showLocation />
+        </section>
+      )}
+
+      {data.expiringLots.length > 0 && (
+        <section>
+          <div className="section-head">
+            <h3>{t('home.expiringTitle')}</h3>
+            <Link to="/expiring">{t('home.all', { count: data.expiring })}</Link>
+          </div>
+          <ExpiringList lots={data.expiringLots} />
         </section>
       )}
 

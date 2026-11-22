@@ -345,6 +345,7 @@ export function createTransfer(
       db.prepare(
         `INSERT INTO stock_movement (item_id, delta, reason, from_location_id, note, user_id, event_id) VALUES (?, ?, 'correction', ?, ?, ?, ?)`,
       ).run(existing.id, quantity - existing.quantity, locationId, say(user, 'import.movementNote'), user.id, ctx.ev());
+      if (quantity < existing.quantity) items.consumeLots(existing.id, existing.quantity - quantity);
     }
     items.index(existing.id);
     out.action = 'update';

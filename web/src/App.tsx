@@ -24,6 +24,7 @@ import Transfer from './pages/Transfer.tsx';
 import Events from './pages/Events.tsx';
 import Shopping from './pages/Shopping.tsx';
 import Event from './pages/Event.tsx';
+import Expiring from './pages/Expiring.tsx';
 
 export default function App() {
   const { t } = useTranslation();
@@ -128,6 +129,7 @@ export default function App() {
             <Route path="/items/:id" element={<Item />} />
             <Route path="/events" element={<Events />} />
             <Route path="/events/:id" element={<Event />} />
+            <Route path="/expiring" element={<Expiring />} />
             <Route path="/labels" element={<Labels />} />
             <Route path="/data" element={<Transfer />} />
             <Route path="/users" element={<Users />} />

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Item, StockEvent } from '@stash/shared/model';
 import { api } from '../api.ts';
+import { useSession } from '../session.ts';
 
 type Mode = 'take' | 'add' | 'set';
 const MODES: Mode[] = ['take', 'add', 'set'];
@@ -37,6 +38,8 @@ export default function StockDialog({
   const [events, setEvents] = useState<StockEvent[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [expires, setExpires] = useState('');
+  const tracksExpiry = Boolean(useSession().typeMap[item.type]?.expiry);
 
   useEffect(() => {
     ref.current?.showModal();
@@ -53,6 +56,8 @@ export default function StockDialog({
   const n = Number(amount);
   const valid = amount !== '' && Number.isInteger(n) && n >= 0 && (mode === 'set' || n > 0);
   const result = !valid ? null : mode === 'set' ? n : mode === 'add' ? item.quantity + n : item.quantity - n;
+  // pieces added (or found in a stocktake) can get an expiry date
+  const adding = tracksExpiry && (mode === 'add' || (mode === 'set' && result !== null && result > item.quantity));
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -64,6 +69,7 @@ export default function StockDialog({
         ...(mode === 'set' ? { set: n } : { delta: mode === 'add' ? n : -n }),
         note: note || (mode === 'set' ? t('stock.stocktakeNote') : undefined),
         event: event || undefined,
+        expires: adding && expires ? expires : undefined,
       };
       try {
         sessionStorage.setItem(LAST_EVENT, event);
@@ -102,6 +108,12 @@ export default function StockDialog({
             autoFocus
           />
         </label>
+        {adding && (
+          <label>
+            {t('expiry.optional')}
+            <input type="date" value={expires} onChange={(e) => setExpires(e.target.value)} />
+          </label>
+        )}
         <label>
           {t('stock.event')}
           <input
