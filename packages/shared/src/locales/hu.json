@@ -328,7 +328,9 @@
       "addTitle": "Bevásárlólistára",
       "addLabel": "Darabszám",
       "addToList": "Bevásárlólistára",
-      "added": "Felkerült a bevásárlólistára."
+      "added": "Felkerült a bevásárlólistára.",
+      "boughtNote": "bevásárlólista",
+      "checkOffOnly": "Csak kipipálás"
     },
     "event": {
       "created": "Létrehozta: {{user}}, {{date}}",

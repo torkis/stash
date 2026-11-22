@@ -328,7 +328,9 @@
       "addTitle": "Add to shopping list",
       "addLabel": "Pieces",
       "addToList": "To shopping list",
-      "added": "Added to the shopping list."
+      "added": "Added to the shopping list.",
+      "boughtNote": "shopping list",
+      "checkOffOnly": "Check off only"
     },
     "event": {
       "created": "Created by {{user}}, {{date}}",

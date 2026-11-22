@@ -225,8 +225,11 @@ language's labels.
 - **Low stock:** items with `quantity < min_stock`.
 - **Shopping list** (`shopping_item`): entries linked to an item or free text
   (parts not in the stock yet, e.g. from a board build), with quantity,
-  supplier, source; checked off when bought. The page shows them grouped by
-  supplier next to the low-stock items; CSV export of both.
+  supplier, source; checked off when bought. Checking off an entry linked to
+  an item opens the stock dialog in add mode (quantity from the entry, event
+  "<supplier> <date>", expiry date where the type has one); "Check off only"
+  skips the booking. Unchecking does not take pieces back. The page shows
+  them grouped by supplier next to the low-stock items; CSV export of both.
 - **Stocktake:** on a location, every item's counted quantity (prefilled);
   only the differences are booked as corrections in one event.
 - Items are not deleted when they run out; deleting one by hand also deletes

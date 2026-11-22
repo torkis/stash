@@ -4,7 +4,8 @@ import type { Item, StockEvent } from '@stash/shared/model';
 import { api } from '../api.ts';
 import { useSession } from '../session.ts';
 
-type Mode = 'take' | 'add' | 'set';
+export type StockMode = 'take' | 'add' | 'set';
+type Mode = StockMode;
 const MODES: Mode[] = ['take', 'add', 'set'];
 const LAST_EVENT = 'stash:lastEvent';
 
@@ -16,6 +17,14 @@ function sessionGet(key: string): string {
   }
 }
 
+/** Starting values, e.g. when a shopping list entry is checked off. */
+export interface StockDialogInitial {
+  mode?: Mode;
+  amount?: number;
+  note?: string;
+  event?: string;
+}
+
 /**
  * Stock change with any amount, a note and an optional event
  * (e.g. "Power supply board v1") that groups movements.
@@ -24,17 +33,23 @@ export default function StockDialog({
   item,
   onClose,
   onChange,
+  initial,
+  extraAction,
 }: {
   item: Item;
   onClose: () => void;
   onChange: (item: Item) => void;
+  initial?: StockDialogInitial;
+  /** A further button next to Record and Cancel (closes the dialog). */
+  extraAction?: { label: string; onClick: () => void };
 }) {
   const { t } = useTranslation();
   const ref = useRef<HTMLDialogElement>(null);
-  const [mode, setMode] = useState<Mode>('take');
-  const [amount, setAmount] = useState('');
-  const [note, setNote] = useState('');
-  const [event, setEvent] = useState(() => sessionGet(LAST_EVENT));
+  const [mode, setMode] = useState<Mode>(initial?.mode ?? 'take');
+  const [amount, setAmount] = useState(initial?.amount !== undefined ? String(initial.amount) : '');
+  const [note, setNote] = useState(initial?.note ?? '');
+  const [event, setEvent] = useState(() => initial?.event ?? sessionGet(LAST_EVENT));
+  const shownMode = useRef(mode); // the amount resets only when the mode changes
   const [events, setEvents] = useState<StockEvent[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -50,6 +65,8 @@ export default function StockDialog({
   }, []);
 
   useEffect(() => {
+    if (shownMode.current === mode && mode !== 'set') return;
+    shownMode.current = mode;
     setAmount(mode === 'set' ? String(item.quantity) : '');
   }, [mode, item.quantity]);
 
@@ -142,6 +159,18 @@ export default function StockDialog({
           <button className="primary" disabled={!valid || busy || (result ?? 0) < 0}>
             {t('stock.record')}
           </button>
+          {extraAction && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                extraAction.onClick();
+                onClose();
+              }}
+            >
+              {extraAction.label}
+            </button>
+          )}
           <button type="button" onClick={onClose}>
             {t('common.cancel')}
           </button>

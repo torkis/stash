@@ -1,13 +1,20 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import type { ShoppingEntry, ShoppingList } from '@stash/shared/model';
+import type { Item, ShoppingEntry, ShoppingList } from '@stash/shared/model';
 import { api, errorText } from '../api.ts';
 import { Loading } from '../components/common.tsx';
 import { useDialog } from '../components/Dialog.tsx';
+import StockDialog from '../components/StockDialog.tsx';
 import { useApi } from '../hooks.ts';
 import { useSession } from '../session.ts';
 import { unitText } from '../units.tsx';
+
+/** Today as YYYY-MM-DD in local time. */
+function today(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
 
 /** Shopping list: parts to buy (grouped by supplier) and the items below their minimum. */
 export default function Shopping() {
@@ -23,6 +30,8 @@ export default function Shopping() {
   const [quantity, setQuantity] = useState('1');
   const [supplier, setSupplier] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
+  // checking off an entry linked to an item: book the pieces bought
+  const [booking, setBooking] = useState<{ entry: ShoppingEntry; item: Item } | null>(null);
 
   if (!data) return <Loading error={error} />;
 
@@ -32,6 +41,17 @@ export default function Shopping() {
       await reload();
     } catch (err) {
       await dialog.alert(errorText(err));
+    }
+  };
+
+  const markDone = (id: number) => run(() => api.patch(`/shopping/${id}`, { done: true }));
+
+  const checkOff = async (entry: ShoppingEntry) => {
+    if (!entry.item) return markDone(entry.id);
+    try {
+      setBooking({ entry, item: await api.get<Item>(`/items/${entry.item.id}`) });
+    } catch {
+      await markDone(entry.id); // the item is gone or hidden: just check it off
     }
   };
 
@@ -104,7 +124,7 @@ export default function Shopping() {
               <EntryRow
                 key={e.id}
                 e={e}
-                onToggle={() => run(() => api.patch(`/shopping/${e.id}`, { done: true }))}
+                onToggle={() => void checkOff(e)}
                 onDelete={() => run(() => api.del(`/shopping/${e.id}`))}
               />
             ))}
@@ -131,6 +151,21 @@ export default function Shopping() {
             ))}
           </ul>
         </>
+      )}
+
+      {booking && (
+        <StockDialog
+          item={booking.item}
+          initial={{
+            mode: 'add',
+            amount: booking.entry.quantity,
+            note: t('shopping.boughtNote'),
+            event: booking.entry.supplier ? `${booking.entry.supplier} ${today()}` : '',
+          }}
+          onChange={() => void markDone(booking.entry.id)}
+          extraAction={{ label: t('shopping.checkOffOnly'), onClick: () => void markDone(booking.entry.id) }}
+          onClose={() => setBooking(null)}
+        />
       )}
 
       <h3>{t('shopping.low')}</h3>

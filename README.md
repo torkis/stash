@@ -27,7 +27,8 @@ from a BOM takes one step with an AI assistant.
   built-in scanner on the phone: point it at a drawer and its contents open.
 - **History and events**: a purchase or a board build groups its stock
   changes; an event can be reverted in one click.
-- **Shopping list** with the items that are low on stock.
+- **Shopping list** with free-text entries and the items that are low on
+  stock; checking off a stock item books the pieces bought.
 - **Expiry dates** for food, supplies and other types that turn them on: the
   pieces are kept in lots by date, taking uses up the earliest first, and an
   "Expiring soon" list warns ahead (14 days for food, 30 for supplies).
