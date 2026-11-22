@@ -38,6 +38,11 @@ export default function Location({ id }: { id: number }) {
             {t('location.label')}
           </Link>
           {user.role === 'admin' && (
+            <Link className="button" to={`/locations/new?parent=${loc.id}`}>
+              {t('locations.new')}
+            </Link>
+          )}
+          {user.role === 'admin' && (
             <Link className="button" to={`/locations/${loc.id}/edit`}>
               {t('common.edit')}
             </Link>
