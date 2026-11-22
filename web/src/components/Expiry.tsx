@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { ExpiringLot, ExpiryStatus, Item, ItemDetail } from '@stash/shared/model';
 import { api, errorText } from '../api.ts';
-import { fmtDay } from '../i18n.ts';
+import { fmtExpiry, isMonthEnd } from '../i18n.ts';
 import { Unit } from '../units.tsx';
 
 /** An expiry date, coloured when expired or soon. */
@@ -12,10 +12,46 @@ export function ExpiryBadge({ date, status }: { date: string; status: ExpiryStat
   const title = status === 'expired' ? t('expiry.expired') : status === 'soon' ? t('expiry.soon') : t('expiry.expires');
   return (
     <span className={`expiry ${status ? `expiry-${status}` : ''}`} title={title}>
-      ⏳ {fmtDay(date)}
+      ⏳ {fmtExpiry(date)}
     </span>
   );
 }
+
+/**
+ * An expiry date input: a month by default (most packages print only that; it
+ * is stored as the month's last day), or an exact day. The value is YYYY-MM or
+ * YYYY-MM-DD.
+ */
+export function ExpiryInput({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const { t } = useTranslation();
+  const [byDay, setByDay] = useState(value.length === 10 && !isMonthEnd(value));
+  const toggle = () => {
+    if (value) onChange(byDay ? value.slice(0, 7) : value.length === 7 ? lastDay(value) : value);
+    setByDay(!byDay);
+  };
+  return (
+    <span className="expiry-input">
+      {byDay ? (
+        <input type="date" value={value.length === 7 ? lastDay(value) : value} onChange={(e) => onChange(e.target.value)} />
+      ) : (
+        <input
+          type="month"
+          placeholder={t('expiry.monthPlaceholder')}
+          value={value.slice(0, 7)}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      )}
+      <button type="button" className="link" onClick={toggle}>
+        {byDay ? t('expiry.byMonth') : t('expiry.byDay')}
+      </button>
+    </span>
+  );
+}
+
+const lastDay = (month: string) => {
+  const d = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0));
+  return d.toISOString().slice(0, 10);
+};
 
 /** The earliest date of an item in a list row (types with expiry only). */
 export function ItemExpiry({ item }: { item: Item }) {
@@ -86,7 +122,7 @@ export function LotsCard({ item, onChange }: { item: ItemDetail; onChange: (item
           <div className="form lots-edit">
             {rows.map((r, i) => (
               <div key={i} className="lot-row">
-                <input type="date" value={r.expires} onChange={(e) => set(i, 'expires', e.target.value)} />
+                <ExpiryInput value={r.expires} onChange={(v) => set(i, 'expires', v)} />
                 <input
                   inputMode="numeric"
                   value={r.quantity}

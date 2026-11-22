@@ -17,6 +17,7 @@ request's language.
 | `POST /api/items` · `GET/PATCH/DELETE /api/items/:id` | items |
 | `POST /api/items/:id/stock` `{delta}` or `{set}`, optional `note`, `event` | stock change / stocktake |
 | `POST /api/items/:id/move` `{locationId}` | move |
+| `POST /api/items/move` `{itemIds, locationId}` | move several items at once (all or none) |
 | `PUT /api/items/:id/lots` `{lots: [{expires, quantity}]}` | correct the expiry dates of an item (types with `expiry`); `expires` (YYYY-MM-DD) is also accepted by `POST /api/items` and the stock change |
 | `GET /api/expiring?all=1&locationId=` | lots that are expired or expire soon (`all`: every dated lot) |
 | `GET /api/items/:id/movements` · `/api/locations/:id/movements` (`subtree`, `reason`, `since`, `limit`, `offset`) | history |

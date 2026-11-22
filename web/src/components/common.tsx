@@ -86,27 +86,49 @@ export function ItemList<T extends Item | ItemWithLocation>({
   items,
   onItemChange,
   showLocation,
+  selected,
+  onToggle,
 }: {
   items: T[];
   onItemChange: (item: T) => void;
   showLocation?: boolean;
+  /** Selection mode: a checkbox per row instead of the stock buttons. */
+  selected?: Set<number>;
+  onToggle?: (id: number) => void;
 }) {
   if (!items.length) return null;
+  const sub = (it: T) => (
+    <span className="sub">
+      {it.typeLabel}
+      {showLocation && 'location' in it && <> · {it.location.shortName || it.location.name}</>}
+      <ItemExpiry item={it} />
+    </span>
+  );
   return (
     <ul className="list">
-      {items.map((it) => (
-        <li key={it.id} className="row">
-          <Link to={`/items/${it.id}`} className="row-main">
-            <span className="title">{it.title}</span>
-            <span className="sub">
-              {it.typeLabel}
-              {showLocation && 'location' in it && <> · {it.location.shortName || it.location.name}</>}
-              <ItemExpiry item={it} />
+      {items.map((it) =>
+        selected ? (
+          <li key={it.id} className={`row selectable${selected.has(it.id) ? ' selected' : ''}`}>
+            <input id={`select-${it.id}`} type="checkbox" checked={selected.has(it.id)} onChange={() => onToggle?.(it.id)} />
+            <label htmlFor={`select-${it.id}`} className="row-main">
+              <span className="title">{it.title}</span>
+              {sub(it)}
+            </label>
+            <span className="qty-tag">
+              ×{it.quantity}
+              <Unit type={it.type} n={it.quantity} />
             </span>
-          </Link>
-          <StockControl item={it} onChange={onItemChange} />
-        </li>
-      ))}
+          </li>
+        ) : (
+          <li key={it.id} className="row">
+            <Link to={`/items/${it.id}`} className="row-main">
+              <span className="title">{it.title}</span>
+              {sub(it)}
+            </Link>
+            <StockControl item={it} onChange={onItemChange} />
+          </li>
+        ),
+      )}
     </ul>
   );
 }

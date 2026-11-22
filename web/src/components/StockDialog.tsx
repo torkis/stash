@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { Item, StockEvent } from '@stash/shared/model';
 import { api } from '../api.ts';
 import { useSession } from '../session.ts';
+import { ExpiryInput } from './Expiry.tsx';
 
 export type StockMode = 'take' | 'add' | 'set';
 type Mode = StockMode;
@@ -128,7 +129,7 @@ export default function StockDialog({
         {adding && (
           <label>
             {t('expiry.optional')}
-            <input type="date" value={expires} onChange={(e) => setExpires(e.target.value)} />
+            <ExpiryInput value={expires} onChange={setExpires} />
           </label>
         )}
         <label>

@@ -41,6 +41,16 @@ export const fmtDate = (s: string) =>
 export const fmtDay = (d: string) =>
   new Date(`${d}T12:00:00`).toLocaleDateString(currentLocale(), { year: 'numeric', month: '2-digit', day: '2-digit' });
 
+/** True for the last day of a month: an expiry given as a month alone is stored that way. */
+export const isMonthEnd = (d: string) =>
+  new Date(`${d}T12:00:00Z`).getUTCDate() === new Date(Date.UTC(Number(d.slice(0, 4)), Number(d.slice(5, 7)), 0)).getUTCDate();
+
+/** An expiry date: month-end dates as year and month ("best before 2028-07"), others as a day. */
+export const fmtExpiry = (d: string) =>
+  isMonthEnd(d)
+    ? new Date(`${d}T12:00:00`).toLocaleDateString(currentLocale(), { year: 'numeric', month: '2-digit' })
+    : fmtDay(d);
+
 let currency = 'EUR';
 /** Currency of price fields, from the server configuration (STASH_CURRENCY). */
 export const setCurrency = (code: string | undefined) => {

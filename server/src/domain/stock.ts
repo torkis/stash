@@ -256,6 +256,27 @@ export function createStock(db: Db, items: Items) {
   }
 
   /**
+   * Moves several items to one location, all or none: an item whose type the
+   * target does not take stops the whole move, naming the item.
+   */
+  function moveMany(user: Actor, ids: number[], { locationId, note }: { locationId: number; note?: string | null }): number {
+    const rows = [...new Set(ids)].map((id) => items.getRow(user, id));
+    for (const r of rows) {
+      try {
+        items.checkPlacement(user, r.type, locationId);
+      } catch (e) {
+        if ((e as { code?: string }).code !== 'item.typeNotAllowed') throw e;
+        throw invalid('item.typeNotAllowedFor', { title: r.title, ...(e as { params: object }).params });
+      }
+    }
+    const moving = rows.filter((r) => r.location_id !== locationId);
+    db.transaction(() => {
+      for (const r of moving) move(user, r.id, { locationId, note });
+    })();
+    return moving.length;
+  }
+
+  /**
    * Movement log for an item, a location (optionally with its subtree) or an
    * event, newest first. A movement belongs to the location where it happened:
    * `from_location_id` for stock changes and moves, `to_location_id` for
@@ -365,6 +386,7 @@ export function createStock(db: Db, items: Items) {
     stocktake,
     change,
     move,
+    moveMany,
     movements,
   };
 }

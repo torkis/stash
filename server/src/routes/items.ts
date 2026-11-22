@@ -84,6 +84,21 @@ export function itemRoutes(app: App, { services: s }: RouteContext): void {
     async (req) => s.stock.move(req.user, req.params.id, req.body),
   );
 
+  // several items to one location at once (all or none)
+  app.post(
+    '/items/move',
+    {
+      schema: {
+        body: Type.Object({
+          itemIds: Type.Array(Type.Integer(), { minItems: 1, maxItems: 1000 }),
+          locationId: Type.Integer(),
+          note: Type.Optional(Nullable(Type.String())),
+        }),
+      },
+    },
+    async (req) => ({ moved: s.stock.moveMany(req.user, req.body.itemIds, req.body) }),
+  );
+
   // dated lots of an item (types that track expiry): corrects dates, not the quantity
   app.put(
     '/items/:id/lots',

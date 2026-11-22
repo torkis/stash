@@ -47,7 +47,8 @@
       "invalidData": "hibás adatok",
       "typeNotAllowed": "ez a típus nem tehető erre a helyre; megengedett: {{allowed}}",
       "noItemsHere": "erre a helyre nem tehető elem",
-      "dateInvalid": "érvénytelen dátum (ÉÉÉÉ-HH-NN)",
+      "typeNotAllowedFor": "{{title}} nem tehető oda; megengedett: {{allowed}}",
+      "dateInvalid": "érvénytelen dátum (ÉÉÉÉ-HH-NN vagy ÉÉÉÉ-HH)",
       "noExpiry": "ennél a típusnál nincs lejárati dátum",
       "lotsExceedQuantity": "a dátumos darabok összege több, mint a készleten lévő {{quantity}}",
       "quantityInvalid": "a mennyiség nemnegatív egész szám",
@@ -220,6 +221,14 @@
       "stocktakeNote": "leltár"
     },
     "location": {
+      "select": "Kijelölés",
+      "selectAll": "Mind",
+      "selected_one": "{{count}} kijelölve",
+      "selected_other": "{{count}} kijelölve",
+      "moveTo": "Áthelyezés ide…",
+      "moveSelected": "Áthelyez",
+      "moved_one": "{{count}} tétel áthelyezve.",
+      "moved_other": "{{count}} tétel áthelyezve.",
       "newItem": "+ Elem",
       "label": "Címke",
       "allowed": "Tárolható: {{types}}",
@@ -278,7 +287,7 @@
     },
     "item": {
       "minimum": "minimum: {{count}} db",
-      "minStock": "Minimum készlet (üres: a típusé)",
+      "minStock": "Minimum készlet (üres: nincs figyelve)",
       "minStockWithDefault": "Minimum készlet (üres: a típusé, {{count}})",
       "moveTo": "Áthelyezés ide…",
       "move": "Áthelyez",
@@ -508,7 +517,10 @@
       "nothing": "Semmi nem járt le, és nem is jár le hamarosan.",
       "hint": "Elvételkor a legkorábban lejáró fogy először.",
       "warn_one": "{{count}} nappal előtte jelez",
-      "warn_other": "{{count}} nappal előtte jelez"
+      "warn_other": "{{count}} nappal előtte jelez",
+      "monthPlaceholder": "ÉÉÉÉ-HH",
+      "byDay": "pontos nap",
+      "byMonth": "csak hónap"
     }
   }
 }

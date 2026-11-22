@@ -12,10 +12,11 @@ from a BOM takes one step with an AI assistant.
 ## Features
 
 - **Locations** as a tree (room › cabinet › drawer), each with a short name
-  and the item types it may hold. Stocktake mode counts a drawer in one go.
+  and the item types it may hold. Stocktake mode counts a drawer in one go;
+  selected items move to another place together.
 - **Item types from catalog packs**: electronics (resistors, capacitors,
   semiconductors, ICs, connectors, modules), hardware (metric and wood screws,
-  drill bits), household (food, supplies), sewing (fabric, thread, buttons,
+  drill bits), household (food, home-made preserves, supplies), sewing (fabric, thread, buttons,
   zippers), yarn (yarn, needles, hooks) and 3D printing (filament, resin,
   nozzles), or your own. Titles are built from the fields (`10kΩ 0805 ±1%`,
   `M3x8 cylinder hex socket`, `Drops Nepal dark green 8910 blend`), so items
@@ -30,8 +31,9 @@ from a BOM takes one step with an AI assistant.
 - **Shopping list** with free-text entries and the items that are low on
   stock; checking off a stock item books the pieces bought.
 - **Expiry dates** for food, supplies and other types that turn them on: the
-  pieces are kept in lots by date, taking uses up the earliest first, and an
-  "Expiring soon" list warns ahead (14 days for food, 30 for supplies).
+  pieces are kept in lots by date (a month is enough, as printed on most
+  packages), taking uses up the earliest first, and an "Expiring soon" list
+  warns ahead (14 days for food, 30 for supplies).
 - **BOM import** (Altium, KiCad, Eagle) through an
   [MCP](https://modelcontextprotocol.io) endpoint: the assistant matches the
   lines to your stock, asks about the uncertain ones, plans N boards and books

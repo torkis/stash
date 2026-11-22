@@ -149,7 +149,7 @@ export default function App() {
 
 function LocationRoute() {
   const { id = '' } = useParams();
-  return /^\d+$/.test(id) ? <Location id={Number(id)} /> : <NotFound />;
+  return /^\d+$/.test(id) ? <Location key={id} id={Number(id)} /> : <NotFound />;
 }
 
 /** /locations/123 (a guessed address) -> the location page /123. */

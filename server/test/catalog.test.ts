@@ -44,6 +44,7 @@ test('title: chunks referring to empty fields are dropped', () => {
   assert.equal(catalog.title('Metric Screw', { thread: 'M3', length: 10 }), 'M3x10');
   assert.equal(catalog.title('Food', { name: 'Liszt', size: '1 kg' }), 'Liszt 1 kg');
   assert.equal(catalog.title('Food', { name: 'Liszt' }, '{brand} {name}'), 'Liszt');
+  assert.equal(catalog.title('Preserve', { name: 'Meggybefőtt', made: 2025, size: '720 ml' }), 'Meggybefőtt 2025 720 ml');
 });
 
 test('descendants, isAllowed', () => {

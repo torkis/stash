@@ -8,7 +8,7 @@ This document records the design decisions.
 - A **location** defines which **item types** it may hold. An item type's
   schema defines the data an item has.
 - Item types live in version-controlled YAML **packs** (`config/catalog/<pack>/`:
-  core, electronics, hardware, household; own packs and a `local` pack for
+  core, electronics, hardware, household, sewing, yarn, 3d_printing; own packs and a `local` pack for
   one's changes in the config folder).
   They change rarely and mostly grow; every change to stored data is
   explicit (see 4. Catalog evolution).
@@ -114,7 +114,8 @@ spools of filament). Its labels are `units.<key>=singular|plural`; codes like
 
 **Expiry:** `expiry: { warn_days: 14 }` (inherited, `false` switches it off)
 keeps the pieces of an item in lots by expiry date (`item_lot`); the lots add
-up to at most the quantity, the rest is undated. Adding stock may give a date;
+up to at most the quantity, the rest is undated. Adding stock may give a date
+(a month alone, YYYY-MM, is stored as its last day and shown as the month);
 taking (also stocktake corrections and CSV imports that lower the quantity)
 uses up the earliest lots first. Lot dates can be corrected without changing
 the quantity. Expired lots and those within the warning days are listed on the

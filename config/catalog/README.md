@@ -7,7 +7,7 @@ The catalog is put together from **packs**, one folder per hobby or field:
 | `core` | the root type `Item` and a catch-all `Misc`; always loaded |
 | `electronics` | resistors, capacitors, semiconductors, ICs, connectors, modules; `bom.yaml` for the BOM import |
 | `hardware` | screws, drill bits |
-| `household` | food and supplies (minimum stock 1) |
+| `household` | food, home-made preserves (year made) and supplies, with expiry dates |
 | `sewing` | fabric (in cm), thread, buttons, zippers, trims, machine needles, patterns |
 | `yarn` | yarn (in skeins), knitting needles, crochet hooks |
 | `3d_printing` | filament (in spools), resin, nozzles, printer parts |

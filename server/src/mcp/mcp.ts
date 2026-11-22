@@ -39,7 +39,7 @@ Recording a purchase (invoice, order confirmation, a list from the user):
 4. Offer to check off the matching shopping list entries (shopping_list); the user does it on the Shopping page.
 
 Expiry dates: types with "expiry" in list_types (food, supplies, resin…) keep the pieces in lots by date. Pass
-"expires" (YYYY-MM-DD, from the package or the user) when adding them with stock_change or create_item; taking uses up
+"expires" (YYYY-MM-DD, or YYYY-MM when only the month is printed; from the package or the user) when adding them with stock_change or create_item; taking uses up
 the earliest lots first. expiring_items lists what is expired or expires soon.`;
 
 const text = (value: unknown) => ({ content: [{ type: 'text' as const, text: JSON.stringify(value, null, 1) }] });
@@ -496,7 +496,10 @@ export function createMcpServer(s: Services, user: Actor, canWrite: boolean): Mc
         min_stock: z.number().int().min(0).nullable().optional(),
         event: z.string().optional().describe('event name; created if new'),
         note: z.string().optional(),
-        expires: z.string().optional().describe('expiry date YYYY-MM-DD of the quantity (types with expiry only)'),
+        expires: z
+          .string()
+          .optional()
+          .describe('expiry date YYYY-MM-DD, or YYYY-MM = end of that month (types with expiry only)'),
       },
       annotations: { destructiveHint: false, idempotentHint: false, openWorldHint: false },
     },
@@ -564,7 +567,10 @@ export function createMcpServer(s: Services, user: Actor, canWrite: boolean): Mc
         set: z.number().int().min(0).optional().describe('actual count (stocktake)'),
         event: z.string().optional(),
         note: z.string().optional(),
-        expires: z.string().optional().describe('expiry date YYYY-MM-DD of the pieces added (types with expiry only)'),
+        expires: z
+          .string()
+          .optional()
+          .describe('expiry date YYYY-MM-DD of the pieces added, or YYYY-MM = end of that month (types with expiry only)'),
       },
       annotations: { destructiveHint: false, idempotentHint: false, openWorldHint: false },
     },

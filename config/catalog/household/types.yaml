@@ -1,11 +1,10 @@
-# Household pack: food and supplies, with a minimum stock of 1.
+# Household pack: food, home-made preserves and supplies. Minimum stock is set per item.
 # Format: config/catalog/README.md
 
 types:
   Household:
     parent: Item
     abstract: true
-    min_stock: 1
     fields:
       name: { type: string, required: true }
       size: { type: string }
@@ -15,6 +14,13 @@ types:
   Food:
     parent: Household
     expiry: { warn_days: 14 }
+
+  # home-made: the year it was made matters; an expiry date may still be given
+  Preserve:
+    parent: Food
+    fields:
+      made: { type: integer, min: 1900, max: 2100 }
+    title: "{name} {made} {size}"
 
   Supply:
     parent: Household

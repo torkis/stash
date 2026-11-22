@@ -192,6 +192,7 @@ test('locations, access, items, stock, search, events', async () => {
     type: 'Food',
     locationId: pantry.id,
     quantity: 0,
+    minStock: 1,
     data: { name: 'Liszt', size: '1 kg' },
   });
   assert.equal(food.status, 200);
@@ -207,7 +208,7 @@ test('locations, access, items, stock, search, events', async () => {
   assert.equal((await req('admin', 'GET', '/api/items?q=liszt')).body.length, 1);
   assert.equal((await req('alice', 'GET', `/api/items/${food.body.id}`)).status, 404);
 
-  // low stock: Household has min_stock 1
+  // low stock: below the item's own minimum
   assert.deepEqual(
     (await req('admin', 'GET', '/api/items?low=1')).body.map((i: { title: string }) => i.title),
     ['Liszt 1 kg'],
@@ -260,6 +261,39 @@ test('locations, access, items, stock, search, events', async () => {
 
   // only empty locations can be deleted
   assert.equal((await req('admin', 'DELETE', `/api/locations/${box.id}`)).body.error.code, 'location.hasChildren');
+});
+
+test('several items move at once, all or none', async () => {
+  const shelf = (await req('admin', 'POST', '/api/locations', { name: 'Shelf A', allowedTypes: ['Household'] })).body;
+  const other = (await req('admin', 'POST', '/api/locations', { name: 'Shelf B', allowedTypes: ['Household'] })).body;
+  const parts = (await req('admin', 'POST', '/api/locations', { name: 'Parts', allowedTypes: ['ElectronicPart'] })).body;
+  const ids: number[] = [];
+  for (const name of ['Salt', 'Sugar', 'Soap']) {
+    const r = await req('admin', 'POST', '/api/items', {
+      type: name === 'Soap' ? 'Supply' : 'Food',
+      locationId: shelf.id,
+      quantity: 1,
+      data: { name },
+    });
+    ids.push(r.body.id);
+  }
+  // a target that does not take the type stops the whole move, naming the item
+  const refused = await req('admin', 'POST', '/api/items/move', { itemIds: ids, locationId: parts.id });
+  assert.equal(refused.body.error.code, 'item.typeNotAllowedFor');
+  assert.match(refused.body.error.message, /^Salt/);
+  assert.equal((await req('admin', 'GET', `/api/locations/${shelf.id}`)).body.items.length, 3);
+
+  const moved = await req('admin', 'POST', '/api/items/move', { itemIds: ids.slice(0, 2), locationId: other.id });
+  assert.deepEqual(moved.body, { moved: 2 });
+  assert.deepEqual(
+    (await req('admin', 'GET', `/api/locations/${other.id}`)).body.items.map((i: { title: string }) => i.title).sort(),
+    ['Salt', 'Sugar'],
+  );
+  const log = (await req('admin', 'GET', `/api/items/${ids[0]}/movements`)).body as Array<{ reason: string }>;
+  assert.equal(log[0]!.reason, 'move');
+  // items already there are not moved again
+  assert.deepEqual((await req('admin', 'POST', '/api/items/move', { itemIds: ids, locationId: other.id })).body, { moved: 1 });
+  assert.equal((await req('admin', 'POST', '/api/items/move', { itemIds: [], locationId: other.id })).status, 400);
 });
 
 test('API tokens: bearer auth, read-only tokens, managed only from the browser', async () => {

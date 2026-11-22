@@ -58,7 +58,14 @@ export function expiryStatus(expires: string, warnDays: number, now = today()): 
 
 /** A valid calendar date as YYYY-MM-DD (also accepts YYYY.MM.DD and YYYY/MM/DD). */
 export function parseDate(v: unknown, field = 'expires'): string {
-  const m = /^(\d{4})[-./](\d{1,2})[-./](\d{1,2})\.?$/.exec(String(v ?? '').trim());
+  const text = String(v ?? '').trim();
+  // a month alone (YYYY-MM) means its last day: "best before 2028-07"
+  const month = /^(\d{4})[-./](\d{1,2})\.?$/.exec(text);
+  if (month && Number(month[2]) >= 1 && Number(month[2]) <= 12) {
+    const last = new Date(Date.UTC(Number(month[1]), Number(month[2]), 0)).getUTCDate();
+    return `${month[1]}-${month[2]!.padStart(2, '0')}-${last}`;
+  }
+  const m = /^(\d{4})[-./](\d{1,2})[-./](\d{1,2})\.?$/.exec(text);
   const iso = m ? `${m[1]}-${m[2]!.padStart(2, '0')}-${m[3]!.padStart(2, '0')}` : '';
   if (!m || new Date(`${iso}T12:00:00Z`).toISOString().slice(0, 10) !== iso)
     throw invalid('item.dateInvalid', {}, [fieldError(field, 'item.dateInvalid')]);

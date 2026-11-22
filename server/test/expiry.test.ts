@@ -65,6 +65,18 @@ test('lots: added with a date, taken earliest first, undated rest', () => {
   assert.throws(() => s.items.setLots(admin, pasta.id, [{ expires: '2031-02-30', quantity: 1 }]), {
     code: 'item.dateInvalid',
   });
+  // a month alone means its last day
+  const months = s.items.setLots(admin, pasta.id, [
+    { expires: '2028-02', quantity: 1 },
+    { expires: '2031.7.', quantity: 1 },
+  ]);
+  assert.deepEqual(
+    months.expiry!.lots.map((l) => l.expires),
+    ['2028-02-29', '2031-07-31'],
+  );
+  assert.throws(() => s.items.setLots(admin, pasta.id, [{ expires: '2031-13', quantity: 1 }]), {
+    code: 'item.dateInvalid',
+  });
 });
 
 test('the expiring list: expired and soon by the type warning days; types without expiry refuse dates', () => {

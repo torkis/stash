@@ -47,7 +47,8 @@
       "invalidData": "invalid data",
       "typeNotAllowed": "this type cannot be stored here; allowed: {{allowed}}",
       "noItemsHere": "no items can be stored here",
-      "dateInvalid": "not a valid date (YYYY-MM-DD)",
+      "typeNotAllowedFor": "{{title}} cannot be stored there; allowed: {{allowed}}",
+      "dateInvalid": "not a valid date (YYYY-MM-DD or YYYY-MM)",
       "noExpiry": "this item type does not track expiry dates",
       "lotsExceedQuantity": "the dated pieces add up to more than the {{quantity}} in stock",
       "quantityInvalid": "the quantity must be a non-negative whole number",
@@ -220,6 +221,14 @@
       "stocktakeNote": "stocktake"
     },
     "location": {
+      "select": "Select",
+      "selectAll": "Select all",
+      "selected_one": "{{count}} selected",
+      "selected_other": "{{count}} selected",
+      "moveTo": "Move to…",
+      "moveSelected": "Move",
+      "moved_one": "{{count}} item moved.",
+      "moved_other": "{{count}} items moved.",
       "newItem": "+ Item",
       "label": "Label",
       "allowed": "Holds: {{types}}",
@@ -278,7 +287,7 @@
     },
     "item": {
       "minimum": "minimum: {{count}}",
-      "minStock": "Minimum stock (empty: the type’s)",
+      "minStock": "Minimum stock (empty: not watched)",
       "minStockWithDefault": "Minimum stock (empty: the type’s, {{count}})",
       "moveTo": "Move to…",
       "move": "Move",
@@ -508,7 +517,10 @@
       "nothing": "Nothing is expired or about to expire.",
       "hint": "Taking stock uses up the earliest dates first.",
       "warn_one": "warns {{count}} day ahead",
-      "warn_other": "warns {{count}} days ahead"
+      "warn_other": "warns {{count}} days ahead",
+      "monthPlaceholder": "YYYY-MM",
+      "byDay": "exact day",
+      "byMonth": "month only"
     }
   }
 }

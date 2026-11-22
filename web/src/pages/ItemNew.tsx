@@ -5,6 +5,7 @@ import type { ItemDetail, LocationDetail } from '@stash/shared/model';
 import { api, ApiError, type FieldError } from '../api.ts';
 import { Loading, Breadcrumb } from '../components/common.tsx';
 import ItemFields, { defaultValues, type FormValues } from '../components/ItemFields.tsx';
+import { ExpiryInput } from '../components/Expiry.tsx';
 import { storage, useApi } from '../hooks.ts';
 import { useSession } from '../session.ts';
 
@@ -25,6 +26,7 @@ export default function ItemNew() {
   const [values, setValues] = useState<FormValues>({});
   const [quantity, setQuantity] = useState('');
   const [expires, setExpires] = useState('');
+  const [minStock, setMinStock] = useState('');
   const [errors, setErrors] = useState<FieldError[]>([]);
   const [message, setMessage] = useState<string | null>(null);
 
@@ -64,6 +66,7 @@ export default function ItemNew() {
         locationId,
         data: values,
         quantity: quantity || 0,
+        minStock: minStock === '' ? null : minStock,
         expires: type?.expiry && expires ? expires : undefined,
       });
       storage.set(LAST_KEY, JSON.stringify({ type: typeName }));
@@ -106,10 +109,14 @@ export default function ItemNew() {
         {t('itemNew.quantity')}
         <input inputMode="numeric" value={quantity} onChange={(e) => setQuantity(e.target.value)} placeholder="0" />
       </label>
+      <label>
+        {type?.minStock != null ? t('item.minStockWithDefault', { count: type.minStock }) : t('item.minStock')}
+        <input inputMode="numeric" value={minStock} onChange={(e) => setMinStock(e.target.value)} />
+      </label>
       {type?.expiry && (
         <label>
           {t('expiry.optional')}
-          <input type="date" value={expires} onChange={(e) => setExpires(e.target.value)} />
+          <ExpiryInput value={expires} onChange={setExpires} />
         </label>
       )}
       {general.map((e, i) => (
