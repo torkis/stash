@@ -38,7 +38,7 @@ export function authRoutes(app: App, { services: { db }, config }: RouteContext)
 
   app.patch(
     '/auth/me',
-    { schema: { body: Type.Object({ locale: Type.Union([...LOCALES.map((l) => Type.Literal(l)), Type.Null()]) }) } },
+    { schema: { body: Type.Object({ locale: Type.Union([Type.Null(), ...LOCALES.map((l) => Type.Literal(l))]) }) } },
     async (req) => {
       setLocale(db, req.user.id, req.body.locale);
       return getUser(db, req.user.id);

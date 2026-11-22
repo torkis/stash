@@ -49,6 +49,32 @@ test('request schemas reject malformed input', async () => {
   assert.equal((await req('admin', 'GET', '/api/items/0')).status, 400);
 });
 
+test('null in a request body stays null (top-level location, cleared minimum stock)', async () => {
+  const top = await req('admin', 'POST', '/api/locations', {
+    name: 'Pantry',
+    shortName: '',
+    parentId: null,
+    allowedTypes: ['Food'],
+    titleFormat: '',
+    note: '',
+  });
+  assert.equal(top.status, 200, JSON.stringify(top.body));
+  assert.equal(top.body.parentId, null);
+  assert.equal(top.body.shortName, null);
+  const it = await req('admin', 'POST', '/api/items', {
+    type: 'Food',
+    locationId: top.body.id,
+    data: { name: 'Flour' },
+    minStock: 3,
+  });
+  const cleared = await req('admin', 'PATCH', `/api/items/${it.body.id}`, { minStock: null });
+  assert.equal(cleared.body.ownMinStock, null);
+  assert.equal((await req('admin', 'PATCH', `/api/items/${it.body.id}`, { minStock: '' })).body.ownMinStock, null);
+  assert.equal((await req('admin', 'PATCH', `/api/items/${it.body.id}`, { minStock: '2' })).body.ownMinStock, 2);
+  await req('admin', 'DELETE', `/api/items/${it.body.id}`);
+  await req('admin', 'DELETE', `/api/locations/${top.body.id}`);
+});
+
 test('locations, access, items, stock, search, events', async () => {
   // tree: Workshop > Parts box > SMD bag ; Pantry
   const workshop = (await req('admin', 'POST', '/api/locations', { name: 'Workshop' })).body;

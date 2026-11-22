@@ -8,9 +8,9 @@ const PlanLine = Type.Object({
   footprint: Type.String(),
   quantity: Type.Integer({ minimum: 0 }),
   action: Type.Union([Type.Literal('item'), Type.Literal('manual'), Type.Literal('skip')]),
-  itemId: Type.Optional(Type.Union([Type.Integer(), Type.Null()])),
-  pins: Type.Optional(Type.Union([Type.Integer(), Type.Null()])),
-  pitch: Type.Optional(Type.Union([Type.Number(), Type.Null()])),
+  itemId: Type.Optional(Type.Union([Type.Null(), Type.Integer()])),
+  pins: Type.Optional(Type.Union([Type.Null(), Type.Integer()])),
+  pitch: Type.Optional(Type.Union([Type.Null(), Type.Number()])),
   dnp: Type.Optional(Type.Boolean()),
   remember: Type.Optional(Type.Boolean()),
 });
