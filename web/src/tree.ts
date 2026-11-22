@@ -24,6 +24,9 @@ export function treeOrder(list: TreeNode[]): Array<{ loc: TreeNode; depth: numbe
   return out;
 }
 
+/** A location name for a <select> option: one line, indented by its depth in the tree. */
+export const optionLabel = (name: string, depth: number) => '\u00a0\u00a0\u00a0'.repeat(depth) + name.replace(/\n/g, ' ');
+
 /** Ids of a location and all its descendants. */
 export function subtreeIds(list: TreeNode[], rootId: number): number[] {
   const out = [rootId];

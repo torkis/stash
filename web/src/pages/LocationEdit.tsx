@@ -7,7 +7,7 @@ import { Loading } from '../components/common.tsx';
 import { useDialog } from '../components/Dialog.tsx';
 import { useApi } from '../hooks.ts';
 import { useSession } from '../session.ts';
-import { subtreeIds, type TreeNode } from '../tree.ts';
+import { optionLabel, subtreeIds, treeOrder, type TreeNode } from '../tree.ts';
 
 interface Form {
   name: string;
@@ -112,11 +112,11 @@ export default function LocationEdit() {
         {t('locationEdit.parent')}
         <select value={form.parentId} onChange={set('parentId')}>
           <option value="">{t('locationEdit.topLevel')}</option>
-          {tree.data
-            .filter((l) => !excluded.has(l.id))
-            .map((l) => (
-              <option key={l.id} value={l.id}>
-                {l.name} #{l.id}
+          {treeOrder(tree.data)
+            .filter(({ loc }) => !excluded.has(loc.id))
+            .map(({ loc, depth }) => (
+              <option key={loc.id} value={loc.id}>
+                {optionLabel(loc.name, depth)} #{loc.id}
               </option>
             ))}
         </select>

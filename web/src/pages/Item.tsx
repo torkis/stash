@@ -10,7 +10,7 @@ import { useDialog } from '../components/Dialog.tsx';
 import ItemFields, { toFormValues, displayField, orderFields, type FormValues } from '../components/ItemFields.tsx';
 import { useApi } from '../hooks.ts';
 import { useSession } from '../session.ts';
-import { isStub, type TreeNode } from '../tree.ts';
+import { isStub, optionLabel, treeOrder, type TreeNode } from '../tree.ts';
 
 export default function Item() {
   const { t } = useTranslation();
@@ -153,14 +153,13 @@ export default function Item() {
             <div className="move">
               <select value={moveTo} onChange={(e) => setMoveTo(e.target.value)} autoFocus>
                 <option value="">{t('item.moveTo')}</option>
-                {(tree.data ?? [])
-                  .filter((l) => !isStub(l) && l.id !== item.location.id)
-                  .map((l) => (
-                    <option key={l.id} value={l.id}>
-                      {l.name.replace(/\n/g, ' ')}
-                      {!isStub(l) && l.shortName ? ` (${l.shortName.replace(/\n/g, ' ')})` : ''}
-                    </option>
-                  ))}
+                {/* in tree order; locations seen only as a path (stubs) and the current one are not targets */}
+                {treeOrder(tree.data ?? []).map(({ loc: l, depth }) => (
+                  <option key={l.id} value={l.id} disabled={isStub(l) || l.id === item.location.id}>
+                    {optionLabel(l.name, depth)}
+                    {!isStub(l) && l.shortName ? ` (${l.shortName.replace(/\n/g, ' ')})` : ''}
+                  </option>
+                ))}
               </select>
               <button className="primary" disabled={!moveTo} onClick={move}>
                 {t('item.move')}
