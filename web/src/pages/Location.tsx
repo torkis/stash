@@ -33,15 +33,15 @@ export default function Location({ id }: { id: number }) {
               {t('location.newItem')}
             </Link>
           )}
-          {loc.items.length > 0 && !counting && <button onClick={() => setCounting(true)}>{t('stocktake.start')}</button>}
-          <Link className="button" to={`/labels?ids=${loc.id}`}>
-            {t('location.label')}
-          </Link>
           {user.role === 'admin' && (
             <Link className="button" to={`/locations/new?parent=${loc.id}`}>
               {t('locations.new')}
             </Link>
           )}
+          {loc.items.length > 0 && !counting && <button onClick={() => setCounting(true)}>{t('stocktake.start')}</button>}
+          <Link className="button" to={`/labels?ids=${loc.id}`}>
+            {t('location.label')}
+          </Link>
           {user.role === 'admin' && (
             <Link className="button" to={`/locations/${loc.id}/edit`}>
               {t('common.edit')}
