@@ -12,14 +12,63 @@ import '@fontsource/roboto-condensed/latin-700.css';
 import '@fontsource/roboto-condensed/latin-ext-500.css';
 import '@fontsource/roboto-condensed/latin-ext-700.css';
 
-/** Label size presets in mm. */
-export const SIZES = {
-  '30x12': { w: 30, h: 12 },
-  '30x15': { w: 30, h: 15 },
-  '40x12': { w: 40, h: 12 },
-} as const;
-export type SizeKey = keyof typeof SIZES;
-export const isSizeKey = (s: string | null): s is SizeKey => s !== null && s in SIZES;
+export interface LabelPreset {
+  /** Width and height in mm, as the roll is labelled. */
+  w: number;
+  h: number;
+  dpi: number;
+}
+
+/**
+ * Common label rolls, grouped by printer family. A preset sets the size and
+ * the resolution; every (w, h, dpi) appears once, so the selected preset can
+ * be found again from the settings.
+ */
+export const PRESET_GROUPS: { printer: string; presets: LabelPreset[] }[] = [
+  {
+    printer: 'Niimbot D11 / D110 / D101, Phomemo D30',
+    presets: [
+      { w: 30, h: 12, dpi: 203 },
+      { w: 40, h: 12, dpi: 203 },
+      { w: 30, h: 15, dpi: 203 },
+    ],
+  },
+  {
+    printer: 'Niimbot B1 / B21 / B3S',
+    presets: [
+      { w: 30, h: 20, dpi: 203 },
+      { w: 40, h: 30, dpi: 203 },
+      { w: 50, h: 30, dpi: 203 },
+    ],
+  },
+  {
+    printer: 'Brother QL (DK)',
+    presets: [
+      { w: 54, h: 17, dpi: 300 },
+      { w: 62, h: 29, dpi: 300 },
+      { w: 90, h: 29, dpi: 300 },
+    ],
+  },
+  {
+    printer: 'Dymo LabelWriter',
+    presets: [
+      { w: 51, h: 19, dpi: 300 },
+      { w: 54, h: 25, dpi: 300 },
+      { w: 89, h: 36, dpi: 300 },
+    ],
+  },
+  {
+    printer: 'Zebra (203 dpi)',
+    presets: [
+      { w: 50, h: 25, dpi: 203 },
+      { w: 57, h: 32, dpi: 203 },
+    ],
+  },
+];
+
+export const presetKey = (p: LabelPreset) => `${p.w}x${p.h}@${p.dpi}`;
+const PRESETS = new Map(PRESET_GROUPS.flatMap((g) => g.presets).map((p) => [presetKey(p), p]));
+export const findPreset = (key: string): LabelPreset | undefined => PRESETS.get(key);
 
 export interface LabelSpec {
   /** Width and height in mm. */

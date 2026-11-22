@@ -5,12 +5,14 @@ import {
   DEFAULT_SPEC,
   DPI_OPTIONS,
   LIMITS,
-  SIZES,
+  PRESET_GROUPS,
   canvasToBlob,
   download,
+  findPreset,
   labelFileName,
   labelGeometry,
   normalizeSpec,
+  presetKey,
   renderLabel,
   type LabelLocation,
   type LabelSpec,
@@ -27,15 +29,18 @@ export function loadSpec(): LabelSpec {
   } catch {
     /* defaults */
   }
-  const old = storage.get(OLD_SIZE_KEY);
-  return normalizeSpec(old && old in SIZES ? { ...DEFAULT_SPEC, ...SIZES[old as keyof typeof SIZES] } : DEFAULT_SPEC);
+  const old = storage.get(OLD_SIZE_KEY)?.match(/^(\d+)x(\d+)$/); // e.g. "30x15"
+  return normalizeSpec(old ? { ...DEFAULT_SPEC, w: Number(old[1]), h: Number(old[2]) } : DEFAULT_SPEC);
 }
 
 export function saveSpec(spec: LabelSpec): void {
   storage.set(SPEC_KEY, JSON.stringify(spec));
 }
 
-const presetOf = (spec: LabelSpec) => Object.entries(SIZES).find(([, s]) => s.w === spec.w && s.h === spec.h)?.[0] ?? 'custom';
+const presetOf = (spec: LabelSpec) => {
+  const key = presetKey(spec);
+  return findPreset(key) ? key : 'custom';
+};
 
 /**
  * Label size and print settings with a live sample label, so they can be
@@ -81,13 +86,18 @@ export default function LabelSettings({
           onChange={(e) => {
             const k = e.target.value;
             setCustom(k === 'custom');
-            if (k in SIZES) set(SIZES[k as keyof typeof SIZES]);
+            const p = findPreset(k);
+            if (p) set(p);
           }}
         >
-          {Object.entries(SIZES).map(([k, s]) => (
-            <option key={k} value={k}>
-              {s.w} × {s.h} mm
-            </option>
+          {PRESET_GROUPS.map((g) => (
+            <optgroup key={g.printer} label={g.printer}>
+              {g.presets.map((p) => (
+                <option key={presetKey(p)} value={presetKey(p)}>
+                  {p.w} × {p.h} mm · {p.dpi} dpi
+                </option>
+              ))}
+            </optgroup>
           ))}
           <option value="custom">{t('labels.custom')}</option>
         </select>

@@ -107,8 +107,9 @@ declared and applied automatically after a backup.
 
 The **Labels** page makes PNGs for thermal label printers: QR code on the
 left, the location's short name and number on the right, pure black and
-white. Presets 30×12, 30×15 and 40×12 mm, or a custom size; 203 or 300 dpi;
-a settings panel with a test label. A `\n` in the short name breaks the line.
+white. Size presets for common rolls (Niimbot D and B series, Brother QL,
+Dymo LabelWriter, Zebra), or a custom size at 203 or 300 dpi; a settings
+panel with a test label. A `\n` in the short name breaks the line.
 Download one PNG, a ZIP, or use **Share…** on a phone to send them to the
 printer's app. Print at 1:1.
 
