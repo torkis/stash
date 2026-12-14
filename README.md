@@ -7,6 +7,8 @@ Every place gets a QR label, every item has typed fields (value, package,
 thread, length…), and every stock change is logged. Building a circuit board
 from a BOM takes one step with an AI assistant.
 
+📖 Project page: **https://torkis.me/projects/stash/** ([magyarul](https://torkis.me/hu/projects/stash/))
+
 ![Home page: totals, low stock, recent events](docs/screenshots/home.png)
 
 ## Features
@@ -54,7 +56,7 @@ from a BOM takes one step with an AI assistant.
 With Docker:
 
 ```sh
-git clone <repository URL> stash && cd stash
+git clone https://github.com/torkis/stash.git && cd stash
 mkdir -p data config/catalog
 docker compose up -d --build
 docker compose exec stash stash user add admin --admin   # asks for a password
